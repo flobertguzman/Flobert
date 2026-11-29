@@ -496,7 +496,9 @@ if E['anillo']:
 # ───────────────────────── cinta de vidrio (elemento gráfico de la campaña) ─────────────────────────
 # Como en la referencia: un aro ancho de vidrio translúcido, inclinado hacia la cámara, que rodea el celular por
 # detrás, con vetas finas de luz a lo largo y una línea roja junto al borde; dos ramas salen hacia la derecha.
-def mat_cinta(nombre, fuerza=1.0):
+def mat_cinta(nombre, fuerza=1.0, opacidad=1.0):
+    """Vidrio luminoso: bandas anchas y suaves a lo ancho (borde inferior cian brillante, cuerpo azul real,
+    franja azul profundo, línea roja junto al borde superior), onduladas a lo largo por un ruido suave."""
     m = bpy.data.materials.new(nombre)
     m.use_nodes = True
     nt = m.node_tree
@@ -506,74 +508,83 @@ def mat_cinta(nombre, fuerza=1.0):
     uv = N('ShaderNodeTexCoord')
     sep = N('ShaderNodeSeparateXYZ')
     L(uv.outputs['UV'], sep.inputs[0])
-    # vetas: ruido muy estirado a lo largo de la cinta
+    # ondulación lenta a lo largo: desplaza las bandas (pocas vetas, anchas y suaves)
     mp = N('ShaderNodeMapping')
-    mp.inputs['Scale'].default_value = (1.2, 26.0, 1.0)
+    mp.inputs['Scale'].default_value = (1.6, 5.0, 1.0)
     L(uv.outputs['UV'], mp.inputs['Vector'])
     ru = N('ShaderNodeTexNoise')
-    ru.inputs['Scale'].default_value = 3.0
-    ru.inputs['Detail'].default_value = 5.0
-    ru.inputs['Roughness'].default_value = 0.65
+    ru.inputs['Scale'].default_value = 2.2
+    ru.inputs['Detail'].default_value = 1.5
+    ru.inputs['Roughness'].default_value = 0.4
     L(mp.outputs['Vector'], ru.inputs['Vector'])
-    # color según la posición a lo ancho, desplazada por las vetas
-    su = N('ShaderNodeMath'); su.operation = 'MULTIPLY_ADD'
-    su.inputs[1].default_value = 0.55
-    L(ru.outputs['Fac'], su.inputs[0])
-    L(sep.outputs['Y'], su.inputs[2])
+    d1 = N('ShaderNodeMath'); d1.operation = 'SUBTRACT'; d1.inputs[1].default_value = 0.5
+    L(ru.outputs['Fac'], d1.inputs[0])
+    su = N('ShaderNodeMath'); su.operation = 'MULTIPLY_ADD'; su.inputs[1].default_value = 0.34
+    L(d1.outputs[0], su.inputs[0]); L(sep.outputs['Y'], su.inputs[2])
+    # vetas finas adicionales, muy estiradas
+    mp2 = N('ShaderNodeMapping')
+    mp2.inputs['Scale'].default_value = (0.8, 34.0, 1.0)
+    L(uv.outputs['UV'], mp2.inputs['Vector'])
+    ru2 = N('ShaderNodeTexNoise')
+    ru2.inputs['Scale'].default_value = 3.0
+    ru2.inputs['Detail'].default_value = 3.0
+    L(mp2.outputs['Vector'], ru2.inputs['Vector'])
+    fino = N('ShaderNodeValToRGB')
+    fino.color_ramp.elements[0].position = 0.5; fino.color_ramp.elements[0].color = (0, 0, 0, 1)
+    fino.color_ramp.elements[1].position = 0.68; fino.color_ramp.elements[1].color = (1, 1, 1, 1)
+    L(ru2.outputs['Fac'], fino.inputs['Fac'])
+    # color a lo ancho
     rp = N('ShaderNodeValToRGB')
     cr = rp.color_ramp
-    cr.elements[0].position = 0.18; cr.elements[0].color = (0.01, 0.03, 0.45, 1)
-    cr.elements[1].position = 1.0; cr.elements[1].color = (0.45, 0.85, 1.0, 1)
-    for pos, c in [(0.36, (0.02, 0.1, 0.9, 1)), (0.5, (0.1, 0.5, 1.0, 1)), (0.6, (0.01, 0.05, 0.6, 1)), (0.76, (0.04, 0.22, 1.0, 1)), (0.9, (0.2, 0.65, 1.0, 1))]:
+    cr.interpolation = 'EASE'
+    cr.elements[0].position = 0.0; cr.elements[0].color = (0.55, 0.95, 1.0, 1)
+    cr.elements[1].position = 1.0; cr.elements[1].color = (0.3, 0.8, 1.0, 1)
+    for pos, c in [(0.1, (0.1, 0.75, 1.0, 1)), (0.26, (0.02, 0.28, 1.0, 1)), (0.44, (0.005, 0.05, 0.55, 1)), (0.6, (0.02, 0.2, 0.95, 1)), (0.74, (0.08, 0.6, 1.0, 1)), (0.86, (0.01, 0.08, 0.7, 1))]:
         e = cr.elements.new(pos); e.color = c
     L(su.outputs[0], rp.inputs['Fac'])
-    # intensidad de las vetas (contraste alto: zonas casi transparentes y zonas luminosas)
+    # luminosidad a lo ancho (las zonas cian brillan, la franja profunda casi no)
     ri = N('ShaderNodeValToRGB')
-    ri.color_ramp.elements[0].position = 0.36; ri.color_ramp.elements[0].color = (0.22, 0.22, 0.22, 1)
-    ri.color_ramp.elements[1].position = 0.72; ri.color_ramp.elements[1].color = (1, 1, 1, 1)
-    L(ru.outputs['Fac'], ri.inputs['Fac'])
-    # bordes más luminosos (canto del vidrio)
-    b1 = N('ShaderNodeMath'); b1.operation = 'SUBTRACT'; b1.inputs[1].default_value = 0.5
-    L(sep.outputs['Y'], b1.inputs[0])
-    b2 = N('ShaderNodeMath'); b2.operation = 'ABSOLUTE'
-    L(b1.outputs[0], b2.inputs[0])
-    b3 = N('ShaderNodeMapRange')
-    b3.inputs['From Min'].default_value = 0.4; b3.inputs['From Max'].default_value = 0.5
-    b3.inputs['To Min'].default_value = 0.0; b3.inputs['To Max'].default_value = 0.7
-    L(b2.outputs[0], b3.inputs['Value'])
+    ir = ri.color_ramp
+    ir.interpolation = 'EASE'
+    ir.elements[0].position = 0.0; ir.elements[0].color = (1, 1, 1, 1)
+    ir.elements[1].position = 1.0; ir.elements[1].color = (0.8, 0.8, 0.8, 1)
+    for pos, v in [(0.12, 0.85), (0.28, 0.5), (0.44, 0.26), (0.6, 0.45), (0.74, 0.8), (0.86, 0.3)]:
+        e = ir.elements.new(pos); e.color = (v, v, v, 1)
+    L(su.outputs[0], ri.inputs['Fac'])
     # línea roja fina cerca del borde superior
-    r1 = N('ShaderNodeMath'); r1.operation = 'SUBTRACT'; r1.inputs[1].default_value = 0.87
+    r1 = N('ShaderNodeMath'); r1.operation = 'SUBTRACT'; r1.inputs[1].default_value = 0.9
     L(sep.outputs['Y'], r1.inputs[0])
     r2 = N('ShaderNodeMath'); r2.operation = 'ABSOLUTE'
     L(r1.outputs[0], r2.inputs[0])
     r3 = N('ShaderNodeMapRange')
-    r3.inputs['From Min'].default_value = 0.012; r3.inputs['From Max'].default_value = 0.03
+    r3.inputs['From Min'].default_value = 0.014; r3.inputs['From Max'].default_value = 0.03
     r3.inputs['To Min'].default_value = 1.0; r3.inputs['To Max'].default_value = 0.0
     L(r2.outputs[0], r3.inputs['Value'])
     cmix = N('ShaderNodeMixRGB')
-    cmix.inputs['Color2'].default_value = (1.0, 0.05, 0.08, 1)
-    L(r3.outputs['Result'], cmix.inputs['Fac'])
-    L(rp.outputs['Color'], cmix.inputs['Color1'])
-    # fuerza = vetas + borde + rojo
-    f1 = N('ShaderNodeMath'); f1.operation = 'MULTIPLY_ADD'; f1.inputs[1].default_value = 0.75 * fuerza
-    L(ri.outputs['Color'], f1.inputs[0]); L(b3.outputs['Result'], f1.inputs[2])
-    f2 = N('ShaderNodeMath'); f2.operation = 'MULTIPLY_ADD'; f2.inputs[1].default_value = 1.4 * fuerza
+    cmix.inputs['Color2'].default_value = (1.0, 0.03, 0.06, 1)
+    L(r3.outputs['Result'], cmix.inputs['Fac']); L(rp.outputs['Color'], cmix.inputs['Color1'])
+    # fuerza de emisión = bandas + vetas finas + rojo
+    f0 = N('ShaderNodeMath'); f0.operation = 'MULTIPLY_ADD'; f0.inputs[1].default_value = 0.5
+    L(fino.outputs['Color'], f0.inputs[0]); L(ri.outputs['Color'], f0.inputs[2])
+    f1 = N('ShaderNodeMath'); f1.operation = 'MULTIPLY'; f1.inputs[1].default_value = 2.1 * fuerza
+    L(f0.outputs[0], f1.inputs[0])
+    f2 = N('ShaderNodeMath'); f2.operation = 'MULTIPLY_ADD'; f2.inputs[1].default_value = 1.6 * fuerza
     L(r3.outputs['Result'], f2.inputs[0]); L(f1.outputs[0], f2.inputs[2])
     em = N('ShaderNodeEmission')
     L(cmix.outputs['Color'], em.inputs['Color']); L(f2.outputs[0], em.inputs['Strength'])
-    # opacidad: translúcida en el centro, más densa en vetas, bordes y línea roja
-    o1 = N('ShaderNodeMath'); o1.operation = 'MULTIPLY_ADD'; o1.inputs[1].default_value = 0.5; o1.inputs[2].default_value = 0.48
+    # opacidad: cuerpo translúcido, bandas luminosas más densas
+    o1 = N('ShaderNodeMath'); o1.operation = 'MULTIPLY_ADD'; o1.inputs[1].default_value = 0.4; o1.inputs[2].default_value = 0.52 * opacidad
     L(ri.outputs['Color'], o1.inputs[0])
-    o2 = N('ShaderNodeMath'); o2.operation = 'MAXIMUM'
-    L(o1.outputs[0], o2.inputs[0]); L(b3.outputs['Result'], o2.inputs[1])
     o3 = N('ShaderNodeMath'); o3.operation = 'MAXIMUM'
-    L(o2.outputs[0], o3.inputs[0]); L(r3.outputs['Result'], o3.inputs[1])
+    L(o1.outputs[0], o3.inputs[0]); L(r3.outputs['Result'], o3.inputs[1])
+    o4 = N('ShaderNodeMath'); o4.operation = 'MINIMUM'; o4.inputs[1].default_value = 0.96
+    L(o3.outputs[0], o4.inputs[0])
     tr = N('ShaderNodeBsdfTransparent')
     mx = N('ShaderNodeMixShader')
-    L(o3.outputs[0], mx.inputs['Fac']); L(tr.outputs[0], mx.inputs[1]); L(em.outputs[0], mx.inputs[2])
+    L(o4.outputs[0], mx.inputs['Fac']); L(tr.outputs[0], mx.inputs[1]); L(em.outputs[0], mx.inputs[2])
     # reflejo de vidrio por encima
-    gl = N('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = 0.06
-    fr = N('ShaderNodeFresnel'); fr.inputs['IOR'].default_value = 1.35
+    gl = N('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = 0.04
+    fr = N('ShaderNodeFresnel'); fr.inputs['IOR'].default_value = 1.45
     mx2 = N('ShaderNodeMixShader')
     L(fr.outputs[0], mx2.inputs['Fac']); L(mx.outputs[0], mx2.inputs[1]); L(gl.outputs[0], mx2.inputs[2])
     out = N('ShaderNodeOutputMaterial')
@@ -581,22 +592,37 @@ def mat_cinta(nombre, fuerza=1.0):
     return m
 
 
-def cinta_malla(nombre, puntos, mat, cerrada=False):
-    """puntos: lista de (centro, dirección_del_ancho, ancho). Construye la tira con UV (u a lo largo, v a lo ancho)."""
+def cinta_malla(nombre, puntos, mat, cerrada=False, grosor=0.11, K=20):
+    """puntos: lista de (centro, dirección_del_ancho, ancho). Construye una cinta con VOLUMEN: sección redondeada
+    (como un bisel suave), para que los cantos atrapen la luz. UV: u a lo largo, v a lo ancho."""
     bm = bmesh.new()
     n = len(puntos)
-    ar, ab_ = [], []
-    for c, d, w in puntos:
+    anillos = []
+    for idx, (c, d, w) in enumerate(puntos):
         d = d.normalized()
-        ar.append(bm.verts.new(c + d * w / 2))
-        ab_.append(bm.verts.new(c - d * w / 2))
+        t = (puntos[(idx + 1) % n][0] - puntos[idx - 1][0]) if (cerrada or 0 < idx < n - 1) else (puntos[min(idx + 1, n - 1)][0] - puntos[max(idx - 1, 0)][0])
+        nrm = t.cross(d).normalized()
+        anillo = []
+        for k in range(K):
+            a = math.tau * k / K
+            ca, sa = math.cos(a), math.sin(a)
+            # superelipse: cara amplia casi plana y cantos redondos
+            ex = 0.55
+            px = (abs(ca) ** ex) * (1 if ca >= 0 else -1) * w / 2
+            py = (abs(sa) ** 0.9) * (1 if sa >= 0 else -1) * grosor / 2
+            v = bm.verts.new(c + d * px + nrm * py)
+            anillo.append((v, px / w + 0.5))
+        anillos.append(anillo)
     uvl = bm.loops.layers.uv.new('uv')
     tramos = n if cerrada else n - 1
     for i in range(tramos):
-        k = (i + 1) % n
-        f = bm.faces.new((ab_[i], ab_[k], ar[k], ar[i]))
-        for lp, (uu, vv) in zip(f.loops, [(i / tramos, 0), ((i + 1) / tramos, 0), ((i + 1) / tramos, 1), (i / tramos, 1)]):
-            lp[uvl].uv = (uu * 6.0, vv)
+        i2 = (i + 1) % n
+        for k in range(K):
+            k2 = (k + 1) % K
+            (v1, a1), (v2, a2), (v3, a3), (v4, a4) = anillos[i][k], anillos[i2][k], anillos[i2][k2], anillos[i][k2]
+            f = bm.faces.new((v1, v2, v3, v4))
+            for lp, (uu, vv) in zip(f.loops, [(i / tramos, a1), ((i + 1) / tramos, a2), ((i + 1) / tramos, a3), (i / tramos, a4)]):
+                lp[uvl].uv = (uu * 4.0, vv)
     me = bpy.data.meshes.new(nombre)
     bm.to_mesh(me)
     bm.free()
@@ -622,7 +648,7 @@ for i in range(NA):
     c = AC + radial * AR + Vector((0, 0, AR * math.sin(INCL) * math.sin(a)))
     arriba = Vector((0, -math.sin(INCL), math.cos(INCL)))  # normal del plano del aro
     d = arriba * math.cos(math.radians(16)) + radial * math.sin(math.radians(16))  # borde abierto hacia fuera, como un cuenco
-    aro_pts.append((c, d, 0.5 + 0.05 * math.sin(a * 2 + 0.6)))
+    aro_pts.append((c, d, 0.6 + 0.05 * math.sin(a * 2 + 0.6)))
 cinta_malla('cinta_aro', aro_pts, M_CINTA, cerrada=True)
 # ramas que salen por la derecha
 for nombre, z0, y0, fase, ancho in [('rama_sup', 2.3, 3.2, 0.3, 0.4), ('rama_inf', 1.3, 2.4, 2.1, 0.46)]:

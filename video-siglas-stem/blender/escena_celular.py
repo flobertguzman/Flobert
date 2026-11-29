@@ -208,7 +208,7 @@ M_TAPA = material('tapa', srgb('#22397A'), metal=0.0, rug=0.38, barniz=0.5)
 M_NEGRO = material('negro', (0.004, 0.005, 0.01, 1), rug=0.08, barniz=1.0)
 M_LENTE = material('lente', (0.003, 0.004, 0.012, 1), rug=0.02, barniz=1.0)
 M_ARO = material('aro', srgb('#101C40'), metal=1.0, rug=0.15)
-M_PLACA = material('placa', srgb('#062B47'), rug=0.5, barniz=0.3)
+M_PLACA = material('placa', srgb('#04233A'), rug=0.5, barniz=0.3)
 M_CHIP = material('chip', (0.012, 0.016, 0.024, 1), metal=0.2, rug=0.3)
 M_CHIP2 = material('chip2', srgb('#27343F'), metal=0.9, rug=0.35)
 M_ORO = material('oro', (0.9, 0.62, 0.25, 1), metal=1.0, rug=0.3)
@@ -250,8 +250,8 @@ pcb = vacio('pcb', padre=cel, pos=(0, 0, 0))
 PW, PH = W - 0.09, H - 0.09
 placa = placa_redonda('placa', PW, 0.014, PH, 0.05, M_PLACA, bisel=0.003, seg=10, padre=pcb)
 yf = -0.0075  # cara frontal de la placa
-M_PISTA = emisor('pista', CIAN, 0.3 + 3.2 * E['placa'])
-M_PISTA2 = emisor('pista2', srgb('#2E9BFF'), 0.25 + 2.6 * E['placa'])
+M_PISTA = emisor('pista', CIAN, 0.3 + 3.6 * E['placa'])
+M_PISTA2 = emisor('pista2', srgb('#2E9BFF'), 0.25 + 3.0 * E['placa'])
 M_NUCLEO = emisor('nucleo', srgb('#8FEFFF'), 0.5 + 9.0 * E['placa'])
 
 ocupado = []
@@ -277,10 +277,10 @@ CX, CZ, CW = 0.0, 0.02, 0.21
 chip('cpu', CX, CZ, CW, CW, alto=0.018)
 placa_redonda('cpu_luz', CW * 0.62, 0.002, CW * 0.62, 0.012, M_NUCLEO, bisel=0, seg=4, padre=pcb, pos=(CX, yf - 0.019, CZ))
 # chips secundarios
-for k in range(60):
+for k in range(95):
     for _ in range(30):
-        w = random.choice([0.05, 0.07, 0.09, 0.12, 0.15])
-        h = random.choice([0.04, 0.06, 0.08, 0.11])
+        w = random.choice([0.03, 0.04, 0.055, 0.07, 0.09])
+        h = random.choice([0.025, 0.035, 0.05, 0.065])
         x = random.uniform(-PW / 2, PW / 2)
         z = random.uniform(-PH / 2, PH / 2)
         if libre(x, z, w, h):
@@ -296,7 +296,7 @@ for k in range(140):
 
 # pistas: salen del procesador y recorren la placa con tramos rectos y diagonales a 45°
 yp = yf - 0.0012
-n_pistas = 150
+n_pistas = 280
 for k in range(n_pistas):
     lado = k % 4
     t = (k // 4 + 0.5) / (n_pistas / 4)
@@ -332,30 +332,56 @@ for k in range(n_pistas):
         z = max(-PH / 2 + 0.03, min(PH / 2 - 0.03, z))
         pts.append((x, yp, z))
     m = M_PISTA if k % 5 else M_PISTA2
-    tubo(f'pista_{k}', pts, 0.0013, m, padre=pcb, res=1)
-    cilindro(f'via_{k}', 0.0045, 0.003, m, pos=pts[-1], rot=(math.pi / 2, 0, 0), padre=pcb, verts=10)
+    tubo(f'pista_{k}', pts, 0.0009, m, padre=pcb, res=1)
+    cilindro(f'via_{k}', 0.003, 0.003, m, pos=pts[-1], rot=(math.pi / 2, 0, 0), padre=pcb, verts=10)
 
-# batería (plano S): bloque con celdas de energía, delante de la placa
-if E['bateria'] > 0.5:
-    bat = vacio('bat', padre=cel, pos=(0.02, -0.03, -H * 0.2))
-    placa_redonda('bateria', W - 0.2, 0.035, H * 0.5, 0.035, M_BAT, bisel=0.004, seg=8, padre=bat)
-    M_EN = emisor('energia', srgb('#39C8FF'), 5.0)
-    n = 5
-    ac = H * 0.5 - 0.09
-    for k in range(n):
-        z = -ac / 2 + ac * (k + 0.5) / n
-        placa_redonda(f'celda_{k}', W - 0.29, 0.003, ac / n - 0.03, 0.02, M_EN if k < 4 else emisor('energia2', srgb('#3D6BFF'), 7.0), bisel=0, seg=6, padre=bat, pos=(0, -0.019, z))
-    M_CH = emisor('chispa', CIAN, 26.0)
-    for k in range(60):
-        bpy.ops.mesh.primitive_uv_sphere_add(radius=random.uniform(0.004, 0.01), segments=10, ring_count=6, location=(random.uniform(-0.26, 0.26), -0.04 - random.uniform(0, 0.3), random.uniform(-0.4, 0.7)))
-        s = bpy.context.object
-        s.data.materials.append(M_CH)
-        s.parent = bat
-
-# 3 · tapa trasera con el módulo de cámara. Al despiezar se muestra por su cara exterior, como en la referencia.
-tapa = vacio('tapa', padre=cel, pos=(0.05 * ab, SEP * 1.05, -0.02 * ab), rot=(0, 0, math.pi * (ab if ab > 0.5 else 0)))
-ext = -1 if ab > 0.5 else 1  # hacia dónde mira la cara exterior en el espacio del celular (tras el giro)
+# 3 · tapa trasera. Al despiezar se ve por DENTRO (vista desde el frente): bandeja con la batería y los módulos
+#     de cámara por su cara interior. Las lentes quedan en la cara exterior, que no se ve desde aquí.
+tapa = vacio('tapa', padre=cel, pos=(0.05 * ab, SEP * 1.05, -0.02 * ab))
 cuerpo = placa_redonda('cuerpo', W, D * 0.62, H, RADIO, M_MARCO, bisel=0.012, padre=tapa)
+# botones laterales
+placa_redonda('boton_d', 0.014, 0.03, 0.2, 0.004, M_MARCO, bisel=0.003, seg=4, padre=tapa, pos=(W / 2 + 0.004, 0, H * 0.14))
+placa_redonda('boton_i1', 0.014, 0.03, 0.11, 0.004, M_MARCO, bisel=0.003, seg=4, padre=tapa, pos=(-W / 2 - 0.004, 0, H * 0.2))
+placa_redonda('boton_i2', 0.014, 0.03, 0.11, 0.004, M_MARCO, bisel=0.003, seg=4, padre=tapa, pos=(-W / 2 - 0.004, 0, H * 0.1))
+if ab > 0.5:
+    M_INT = material('interior', srgb('#0B1730'), metal=0.7, rug=0.42)
+    M_ACERO = material('acero', srgb('#8A97AD'), metal=1.0, rug=0.32)
+    hueco = placa_redonda('hueco_tapa', W - 0.05, D * 0.5, H - 0.05, RADIO - 0.022, M_INT, bisel=0, padre=tapa, pos=(0, -D * 0.2, 0))
+    resta(cuerpo, hueco)
+    yi = D * 0.05  # fondo de la bandeja
+    placa_redonda('fondo_tapa', W - 0.052, 0.006, H - 0.052, RADIO - 0.024, M_INT, bisel=0, padre=tapa, pos=(0, yi + 0.003, 0))
+    # batería con celdas (se encienden en el plano S)
+    bz = -H * 0.16
+    bw, bh = W - 0.17, H * 0.5
+    placa_redonda('bateria', bw, 0.03, bh, 0.03, M_BAT, bisel=0.004, seg=8, padre=tapa, pos=(0.02, yi - 0.015, bz))
+    eb = E['bateria']
+    n = 5
+    ac = bh - 0.09
+    for k in range(n):
+        z = bz - ac / 2 + ac * (k + 0.5) / n
+        placa_redonda(f'celda_{k}', bw - 0.09, 0.003, ac / n - 0.03, 0.02, emisor(f'energia_{k}', srgb('#39C8FF') if k < 4 else srgb('#3D6BFF'), 5.0 * eb if eb > 0.5 else 0.02), bisel=0, seg=6, padre=tapa, pos=(0.02, yi - 0.0315, z))
+    if eb > 0.5:
+        M_CH = emisor('chispa', CIAN, 26.0)
+        for k in range(60):
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=random.uniform(0.004, 0.01), segments=10, ring_count=6, location=(0.02 + random.uniform(-0.25, 0.25), yi - 0.05 - random.uniform(0, 0.3), bz + random.uniform(-0.4, 0.7)))
+            s = bpy.context.object
+            s.data.materials.append(M_CH)
+            s.parent = tapa
+    # módulos de cámara vistos por dentro: carcasas metálicas con su cable plano
+    ixm, izm = -W / 2 + 0.225, H / 2 - 0.235
+    for i, (x, z) in enumerate([(ixm - 0.075, izm + 0.085), (ixm + 0.075, izm + 0.085), (ixm - 0.075, izm - 0.075)]):
+        placa_redonda(f'modulo_{i}', 0.125, 0.034, 0.125, 0.02, M_ACERO, bisel=0.004, seg=6, padre=tapa, pos=(x, yi - 0.017, z))
+        placa_redonda(f'modulo_t_{i}', 0.085, 0.004, 0.085, 0.012, M_CHIP, bisel=0, seg=4, padre=tapa, pos=(x, yi - 0.036, z))
+        placa_redonda(f'flex_{i}', 0.03, 0.003, 0.16, 0.004, M_ORO, bisel=0, seg=2, padre=tapa, pos=(x + 0.03, yi - 0.004, z - 0.13))
+    # bobina de carga y piezas auxiliares
+    M_COBRE = material('cobre', (0.85, 0.42, 0.18, 1), metal=1.0, rug=0.35)
+    for r in (0.2, 0.18, 0.16, 0.14):
+        tubo(f'bobina_{r}', [(0.02 + r * math.cos(a * math.tau / 72), yi - 0.033, bz + r * math.sin(a * math.tau / 72)) for a in range(73)], 0.0045, M_COBRE, padre=tapa, res=2)
+    placa_redonda('altavoz', 0.3, 0.03, 0.09, 0.02, M_ACERO, bisel=0.003, seg=4, padre=tapa, pos=(0.1, yi - 0.015, -H / 2 + 0.1))
+    placa_redonda('vibrador', 0.16, 0.03, 0.09, 0.02, M_CHIP2, bisel=0.003, seg=4, padre=tapa, pos=(-0.2, yi - 0.015, -H / 2 + 0.1))
+    placa_redonda('placa_sup', 0.26, 0.012, 0.3, 0.02, M_PLACA, bisel=0.002, seg=4, padre=tapa, pos=(0.17, yi - 0.006, H / 2 - 0.22))
+    for k in range(5):
+        placa_redonda(f'chip_sup_{k}', 0.07, 0.012, 0.045, 0.004, M_CHIP, bisel=0.001, seg=2, padre=tapa, pos=(0.12 + 0.1 * (k % 2), yi - 0.018, H / 2 - 0.12 - 0.06 * k * 0.8))
 placa_redonda('lomo', W - 0.03, 0.006, H - 0.03, RADIO - 0.014, M_TAPA, bisel=0.002, padre=tapa, pos=(0, D * 0.31, 0))
 ix, iz = -W / 2 + 0.225, H / 2 - 0.235
 placa_redonda('isla', 0.34, 0.03, 0.36, 0.085, M_TAPA, bisel=0.008, padre=tapa, pos=(ix, D * 0.31 + 0.012, iz))
@@ -407,7 +433,7 @@ raiz.rotation_euler = (math.radians(-4), math.radians(E['incl']), math.radians(E
 
 # ───────────────────────── bloque de vidrio esmerilado ─────────────────────────
 M_LOSA = material('losa', srgb('#CFE3FF'), rug=0.22, trans=0.93, ior=1.25, emision=srgb('#6FA6F0'), fuerza=0.1)
-losa = placa_redonda('losa', 3.0, 2.0, LOSA_Z, 0.05, M_LOSA, bisel=0.012, seg=8, pos=(1.0, 0.25, LOSA_Z / 2), eje='Z')
+losa = placa_redonda('losa', 2.5, 1.7, LOSA_Z, 0.05, M_LOSA, bisel=0.012, seg=8, pos=(0.7, 0.2, LOSA_Z / 2), eje='Z')
 losa.rotation_euler = (0, 0, math.radians(-9))
 
 # anillo de cuenta atrás
@@ -539,8 +565,8 @@ def luz_area(nombre, pos, hacia, tam, potencia, color=(1, 1, 1), visible=False):
 c = tuple(CENTRO)
 luz_area('principal', (-3.2, -4.2, 4.4), c, (4.5, 4.5), 900)
 luz_area('relleno', (4.0, -3.4, 2.0), c, (3.5, 4.0), 320, color=(0.75, 0.86, 1.0))
-luz_area('contra_cian', (3.2, 3.2, 3.0), c, (1.0, 3.6), 700, color=(0.5, 0.85, 1.0))
-luz_area('contra_izq', (-3.4, 2.8, 2.4), c, (0.8, 3.0), 420, color=(0.6, 0.75, 1.0))
+for _l in (luz_area('contra_cian', (3.2, 3.2, 3.0), c, (1.0, 3.6), 700, color=(0.5, 0.85, 1.0)), luz_area('contra_izq', (-3.4, 2.8, 2.4), c, (0.8, 3.0), 420, color=(0.6, 0.75, 1.0))):
+    _l.visible_glossy = False  # sin reflejos rectangulares quemados sobre la cinta de vidrio
 luz_area('cenital', (0.5, 0.4, 5.2), c, (3.0, 3.0), 380)
 
 # ───────────────────────── cámara ─────────────────────────
@@ -552,7 +578,7 @@ cam_d.lens = 62
 if A.formato == '16x9':
     escena.render.resolution_x, escena.render.resolution_y = 1920, 1080
     cam.location = (-0.9, -8.6, 2.15)
-    mira = Vector((0.55, 0, 1.2))
+    mira = Vector((0.5, 0, 1.12))
     cam_d.shift_x = -0.12  # el celular queda en la mitad derecha; la izquierda se reserva para el texto
 else:
     escena.render.resolution_x, escena.render.resolution_y = 1080, 1920

@@ -208,7 +208,7 @@ M_TAPA = material('tapa', srgb('#22397A'), metal=0.0, rug=0.38, barniz=0.5)
 M_NEGRO = material('negro', (0.004, 0.005, 0.01, 1), rug=0.08, barniz=1.0)
 M_LENTE = material('lente', (0.003, 0.004, 0.012, 1), rug=0.02, barniz=1.0)
 M_ARO = material('aro', srgb('#101C40'), metal=1.0, rug=0.15)
-M_PLACA = material('placa', srgb('#04233A'), rug=0.5, barniz=0.3)
+M_PLACA = material('placa', srgb('#03182B'), rug=0.45, barniz=0.5)
 M_CHIP = material('chip', (0.012, 0.016, 0.024, 1), metal=0.2, rug=0.3)
 M_CHIP2 = material('chip2', srgb('#27343F'), metal=0.9, rug=0.35)
 M_ORO = material('oro', (0.9, 0.62, 0.25, 1), metal=1.0, rug=0.3)
@@ -249,10 +249,15 @@ if ab < 0.5:
 pcb = vacio('pcb', padre=cel, pos=(0, 0, 0))
 PW, PH = W - 0.09, H - 0.09
 placa = placa_redonda('placa', PW, 0.014, PH, 0.05, M_PLACA, bisel=0.003, seg=10, padre=pcb)
+# contorno con recortes, como una placa real
+for _i, (_x, _z, _w, _h) in enumerate([(PW / 2, PH * 0.2, 0.07, 0.3), (-PW / 2, -PH * 0.3, 0.06, 0.22), (PW / 2, -PH * 0.38, 0.05, 0.12), (-PW / 2, PH * 0.41, 0.09, 0.08)]):
+    resta(placa, placa_redonda(f'recorte_{_i}', _w, 0.1, _h, 0.012, M_PLACA, bisel=0, seg=4, padre=pcb, pos=(_x, 0, _z)))
+# canto dorado
+placa_redonda('canto', PW + 0.004, 0.004, PH + 0.004, 0.052, M_ORO, bisel=0, seg=10, padre=pcb, pos=(0, 0.004, 0))
 yf = -0.0075  # cara frontal de la placa
-M_PISTA = emisor('pista', CIAN, 0.3 + 4.2 * E['placa'])
-M_PISTA2 = emisor('pista2', srgb('#2E9BFF'), 0.25 + 3.0 * E['placa'])
-M_NUCLEO = emisor('nucleo', srgb('#8FEFFF'), 0.5 + 9.0 * E['placa'])
+M_PISTA = emisor('pista', (0.0, 0.62, 1.0, 1), 0.25 + 3.4 * E['placa'])
+M_PISTA2 = emisor('pista2', (0.0, 0.28, 1.0, 1), 0.25 + 3.0 * E['placa'])
+M_NUCLEO = emisor('nucleo', (0.1, 0.85, 1.0, 1), 0.4 + 9.0 * E['placa'])
 
 ocupado = []
 
@@ -274,20 +279,42 @@ def chip(nombre, x, z, w, h, mat=M_CHIP, alto=0.014, patas=True):
 
 # procesador central con núcleo luminoso
 CX, CZ, CW = 0.0, 0.02, 0.21
-chip('cpu', CX, CZ, CW, CW, alto=0.018)
-placa_redonda('cpu_luz', CW * 0.62, 0.002, CW * 0.62, 0.012, M_NUCLEO, bisel=0, seg=4, padre=pcb, pos=(CX, yf - 0.019, CZ))
+chip('cpu', CX, CZ, CW, CW, alto=0.018, patas=False)
+placa_redonda('cpu_marca', CW * 0.5, 0.001, CW * 0.5, 0.008, M_CHIP2, bisel=0, seg=3, padre=pcb, pos=(CX, yf - 0.0185, CZ))
+
+
+def pines(nombre, cx, cz, w, h, n=18):
+    """Filas de pines luminosos alrededor de un chip (lo más brillante de la placa)."""
+    for lado in range(4):
+        for i in range(n):
+            t = (i + 0.5) / n - 0.5
+            if lado < 2:
+                x, z, pw, ph = cx + t * w * 0.94, cz + (h / 2 + 0.012) * (1 if lado == 0 else -1), w * 0.94 / n * 0.5, 0.02
+            else:
+                x, z, pw, ph = cx + (w / 2 + 0.012) * (1 if lado == 2 else -1), cz + t * h * 0.94, 0.02, h * 0.94 / n * 0.5
+            placa_redonda(f'{nombre}_{lado}_{i}', pw, 0.0016, ph, 0.0005, M_NUCLEO, bisel=0, seg=1, padre=pcb, pos=(x, yf - 0.0008, z))
+
+
+pines('pin_cpu', CX, CZ, CW, CW, n=34)
+# segundo chip grande con sus pines
+C2X, C2Z, C2W, C2H = -0.05, -0.36, 0.15, 0.2
+chip('chip_b', C2X, C2Z, C2W, C2H, alto=0.016, patas=False)
+pines('pin_b', C2X, C2Z, C2W, C2H, n=16)
+C3X, C3Z = 0.08, 0.42
+chip('chip_c', C3X, C3Z, 0.13, 0.13, alto=0.014, patas=False)
+pines('pin_c', C3X, C3Z, 0.13, 0.13, n=14)
 # chips secundarios
-for k in range(70):
+for k in range(85):
     for _ in range(30):
-        w = random.choice([0.03, 0.04, 0.055, 0.07, 0.09])
-        h = random.choice([0.025, 0.035, 0.05, 0.065])
+        w = random.choice([0.025, 0.035, 0.045, 0.06, 0.08])
+        h = random.choice([0.02, 0.03, 0.04, 0.055])
         x = random.uniform(-PW / 2, PW / 2)
         z = random.uniform(-PH / 2, PH / 2)
         if libre(x, z, w, h):
             chip(f'chip_{k}', x, z, w, h, mat=M_CHIP if k % 4 else M_CHIP2, alto=random.choice([0.008, 0.012, 0.016]), patas=k % 3 != 0)
             break
 # componentes pequeños (resistencias, condensadores)
-for k in range(140):
+for k in range(260):
     x = random.uniform(-PW / 2 + 0.03, PW / 2 - 0.03)
     z = random.uniform(-PH / 2 + 0.04, PH / 2 - 0.04)
     if libre(x, z, 0.02, 0.012, margen=0.004):
@@ -467,55 +494,146 @@ if E['anillo']:
     tubo('anillo_r', arco(math.tau * 0.76, math.tau * 0.995), 0.014, emisor('anillo_r', ROJO, 14.0), res=4)
 
 # ───────────────────────── cinta de vidrio (elemento gráfico de la campaña) ─────────────────────────
-# Entra por la derecha, rodea el celular por detrás formando un lazo y vuelve a salir por la derecha.
-RUTA = [(9.0, 2.6, 2.75), (5.0, 2.4, 2.5), (2.6, 2.1, 2.35), (1.0, 2.1, 2.3), (-0.3, 1.95, 2.2), (-1.05, 1.55, 1.95),
-        (-1.2, 1.05, 1.6), (-0.75, 0.75, 1.3), (0.3, 0.9, 1.18), (1.6, 1.3, 1.3), (3.2, 1.8, 1.55), (5.5, 2.1, 1.65), (9.5, 2.3, 1.55)]
+# Como en la referencia: un aro ancho de vidrio translúcido, inclinado hacia la cámara, que rodea el celular por
+# detrás, con vetas finas de luz a lo largo y una línea roja junto al borde; dos ramas salen hacia la derecha.
+def mat_cinta(nombre, fuerza=1.0):
+    m = bpy.data.materials.new(nombre)
+    m.use_nodes = True
+    nt = m.node_tree
+    nt.nodes.clear()
+    N = nt.nodes.new
+    L = nt.links.new
+    uv = N('ShaderNodeTexCoord')
+    sep = N('ShaderNodeSeparateXYZ')
+    L(uv.outputs['UV'], sep.inputs[0])
+    # vetas: ruido muy estirado a lo largo de la cinta
+    mp = N('ShaderNodeMapping')
+    mp.inputs['Scale'].default_value = (1.2, 26.0, 1.0)
+    L(uv.outputs['UV'], mp.inputs['Vector'])
+    ru = N('ShaderNodeTexNoise')
+    ru.inputs['Scale'].default_value = 3.0
+    ru.inputs['Detail'].default_value = 5.0
+    ru.inputs['Roughness'].default_value = 0.65
+    L(mp.outputs['Vector'], ru.inputs['Vector'])
+    # color según la posición a lo ancho, desplazada por las vetas
+    su = N('ShaderNodeMath'); su.operation = 'MULTIPLY_ADD'
+    su.inputs[1].default_value = 0.55
+    L(ru.outputs['Fac'], su.inputs[0])
+    L(sep.outputs['Y'], su.inputs[2])
+    rp = N('ShaderNodeValToRGB')
+    cr = rp.color_ramp
+    cr.elements[0].position = 0.18; cr.elements[0].color = (0.01, 0.03, 0.45, 1)
+    cr.elements[1].position = 1.0; cr.elements[1].color = (0.45, 0.85, 1.0, 1)
+    for pos, c in [(0.36, (0.02, 0.1, 0.9, 1)), (0.5, (0.1, 0.5, 1.0, 1)), (0.6, (0.01, 0.05, 0.6, 1)), (0.76, (0.04, 0.22, 1.0, 1)), (0.9, (0.2, 0.65, 1.0, 1))]:
+        e = cr.elements.new(pos); e.color = c
+    L(su.outputs[0], rp.inputs['Fac'])
+    # intensidad de las vetas (contraste alto: zonas casi transparentes y zonas luminosas)
+    ri = N('ShaderNodeValToRGB')
+    ri.color_ramp.elements[0].position = 0.36; ri.color_ramp.elements[0].color = (0.22, 0.22, 0.22, 1)
+    ri.color_ramp.elements[1].position = 0.72; ri.color_ramp.elements[1].color = (1, 1, 1, 1)
+    L(ru.outputs['Fac'], ri.inputs['Fac'])
+    # bordes más luminosos (canto del vidrio)
+    b1 = N('ShaderNodeMath'); b1.operation = 'SUBTRACT'; b1.inputs[1].default_value = 0.5
+    L(sep.outputs['Y'], b1.inputs[0])
+    b2 = N('ShaderNodeMath'); b2.operation = 'ABSOLUTE'
+    L(b1.outputs[0], b2.inputs[0])
+    b3 = N('ShaderNodeMapRange')
+    b3.inputs['From Min'].default_value = 0.4; b3.inputs['From Max'].default_value = 0.5
+    b3.inputs['To Min'].default_value = 0.0; b3.inputs['To Max'].default_value = 0.7
+    L(b2.outputs[0], b3.inputs['Value'])
+    # línea roja fina cerca del borde superior
+    r1 = N('ShaderNodeMath'); r1.operation = 'SUBTRACT'; r1.inputs[1].default_value = 0.87
+    L(sep.outputs['Y'], r1.inputs[0])
+    r2 = N('ShaderNodeMath'); r2.operation = 'ABSOLUTE'
+    L(r1.outputs[0], r2.inputs[0])
+    r3 = N('ShaderNodeMapRange')
+    r3.inputs['From Min'].default_value = 0.012; r3.inputs['From Max'].default_value = 0.03
+    r3.inputs['To Min'].default_value = 1.0; r3.inputs['To Max'].default_value = 0.0
+    L(r2.outputs[0], r3.inputs['Value'])
+    cmix = N('ShaderNodeMixRGB')
+    cmix.inputs['Color2'].default_value = (1.0, 0.05, 0.08, 1)
+    L(r3.outputs['Result'], cmix.inputs['Fac'])
+    L(rp.outputs['Color'], cmix.inputs['Color1'])
+    # fuerza = vetas + borde + rojo
+    f1 = N('ShaderNodeMath'); f1.operation = 'MULTIPLY_ADD'; f1.inputs[1].default_value = 0.75 * fuerza
+    L(ri.outputs['Color'], f1.inputs[0]); L(b3.outputs['Result'], f1.inputs[2])
+    f2 = N('ShaderNodeMath'); f2.operation = 'MULTIPLY_ADD'; f2.inputs[1].default_value = 1.4 * fuerza
+    L(r3.outputs['Result'], f2.inputs[0]); L(f1.outputs[0], f2.inputs[2])
+    em = N('ShaderNodeEmission')
+    L(cmix.outputs['Color'], em.inputs['Color']); L(f2.outputs[0], em.inputs['Strength'])
+    # opacidad: translúcida en el centro, más densa en vetas, bordes y línea roja
+    o1 = N('ShaderNodeMath'); o1.operation = 'MULTIPLY_ADD'; o1.inputs[1].default_value = 0.5; o1.inputs[2].default_value = 0.48
+    L(ri.outputs['Color'], o1.inputs[0])
+    o2 = N('ShaderNodeMath'); o2.operation = 'MAXIMUM'
+    L(o1.outputs[0], o2.inputs[0]); L(b3.outputs['Result'], o2.inputs[1])
+    o3 = N('ShaderNodeMath'); o3.operation = 'MAXIMUM'
+    L(o2.outputs[0], o3.inputs[0]); L(r3.outputs['Result'], o3.inputs[1])
+    tr = N('ShaderNodeBsdfTransparent')
+    mx = N('ShaderNodeMixShader')
+    L(o3.outputs[0], mx.inputs['Fac']); L(tr.outputs[0], mx.inputs[1]); L(em.outputs[0], mx.inputs[2])
+    # reflejo de vidrio por encima
+    gl = N('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = 0.06
+    fr = N('ShaderNodeFresnel'); fr.inputs['IOR'].default_value = 1.35
+    mx2 = N('ShaderNodeMixShader')
+    L(fr.outputs[0], mx2.inputs['Fac']); L(mx.outputs[0], mx2.inputs[1]); L(gl.outputs[0], mx2.inputs[2])
+    out = N('ShaderNodeOutputMaterial')
+    L(mx2.outputs[0], out.inputs['Surface'])
+    return m
 
 
-def perfil(nombre, ancho, grueso, desplaz=0.0, n=24):
-    """Sección de la cinta: elipse aplanada (ancho × grueso), desplazada a lo ancho."""
-    cu = bpy.data.curves.new(nombre, 'CURVE')
-    cu.dimensions = '2D'
-    sp = cu.splines.new('POLY')
-    sp.points.add(n - 1)
-    for k, p in enumerate(sp.points):
-        a = math.tau * k / n
-        p.co = (math.cos(a) * grueso / 2, desplaz + math.sin(a) * ancho / 2, 0, 1)
-    sp.use_cyclic_u = True
-    ob = bpy.data.objects.new(nombre, cu)
+def cinta_malla(nombre, puntos, mat, cerrada=False):
+    """puntos: lista de (centro, dirección_del_ancho, ancho). Construye la tira con UV (u a lo largo, v a lo ancho)."""
+    bm = bmesh.new()
+    n = len(puntos)
+    ar, ab_ = [], []
+    for c, d, w in puntos:
+        d = d.normalized()
+        ar.append(bm.verts.new(c + d * w / 2))
+        ab_.append(bm.verts.new(c - d * w / 2))
+    uvl = bm.loops.layers.uv.new('uv')
+    tramos = n if cerrada else n - 1
+    for i in range(tramos):
+        k = (i + 1) % n
+        f = bm.faces.new((ab_[i], ab_[k], ar[k], ar[i]))
+        for lp, (uu, vv) in zip(f.loops, [(i / tramos, 0), ((i + 1) / tramos, 0), ((i + 1) / tramos, 1), (i / tramos, 1)]):
+            lp[uvl].uv = (uu * 6.0, vv)
+    me = bpy.data.meshes.new(nombre)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(nombre, me)
     col.objects.link(ob)
-    ob.hide_render = True
-    ob.hide_viewport = True
-    return ob
-
-
-def cinta(nombre, ancho, grueso, desplaz, mat):
-    cu = bpy.data.curves.new(nombre, 'CURVE')
-    cu.dimensions = '3D'
-    cu.resolution_u = 24
-    cu.twist_mode = 'Z_UP'
-    sp = cu.splines.new('NURBS')
-    sp.points.add(len(RUTA) - 1)
-    for k, (p, q) in enumerate(zip(sp.points, RUTA)):
-        p.co = (*q, 1)
-        p.tilt = math.radians(8 + 26 * math.sin(k * 0.9))
-    sp.use_endpoint_u = True
-    sp.order_u = 4
-    cu.bevel_mode = 'OBJECT'
-    cu.bevel_object = perfil(nombre + '_perfil', ancho, grueso, desplaz)
-    cu.use_fill_caps = True
-    ob = bpy.data.objects.new(nombre, cu)
-    col.objects.link(ob)
+    for pl in ob.data.polygons:
+        pl.use_smooth = True
     ob.data.materials.append(mat)
+    ob.visible_shadow = False
     return ob
 
 
-M_CINTA = material('cinta_vidrio', srgb('#C9E8FF'), rug=0.02, trans=1.0, ior=1.33)
-cinta('cinta', 0.46, 0.2, 0.0, M_CINTA)
-cinta('cinta_azul', 0.2, 0.05, -0.03, emisor('cinta_azul', srgb('#2450E8'), 1.6))
-cinta('cinta_cian', 0.035, 0.03, -0.17, emisor('cinta_cian', srgb('#6FE3FF'), 3.0))
-cinta('cinta_roja', 0.03, 0.03, 0.16, emisor('cinta_roja', ROJO, 3.4))
-cinta('cinta_marino', 0.06, 0.04, 0.1, emisor('cinta_marino', srgb('#1A2AA8'), 1.2))
+M_CINTA = mat_cinta('cinta_vidrio')
+# aro inclinado hacia la cámara (lado lejano más alto), centrado a la izquierda y detrás del celular
+AC = Vector((-0.35, 2.25, 1.32))
+AR = 1.5
+INCL = math.radians(27)
+aro_pts = []
+NA = 220
+for i in range(NA):
+    a = math.tau * i / NA
+    radial = Vector((math.cos(a), math.sin(a), 0))
+    c = AC + radial * AR + Vector((0, 0, AR * math.sin(INCL) * math.sin(a)))
+    arriba = Vector((0, -math.sin(INCL), math.cos(INCL)))  # normal del plano del aro
+    d = arriba * math.cos(math.radians(16)) + radial * math.sin(math.radians(16))  # borde abierto hacia fuera, como un cuenco
+    aro_pts.append((c, d, 0.5 + 0.05 * math.sin(a * 2 + 0.6)))
+cinta_malla('cinta_aro', aro_pts, M_CINTA, cerrada=True)
+# ramas que salen por la derecha
+for nombre, z0, y0, fase, ancho in [('rama_sup', 2.3, 3.2, 0.3, 0.4), ('rama_inf', 1.3, 2.4, 2.1, 0.46)]:
+    pts = []
+    for i in range(140):
+        t = i / 139
+        x = 1.0 + 9.5 * t
+        c = Vector((x, y0 + 0.5 * math.sin(t * 5 + fase), z0 + 0.3 * math.sin(t * 6.5 + fase) + 0.25 * t))
+        g = math.radians(18 + 30 * math.sin(t * 5.5 + fase))
+        pts.append((c, Vector((0, math.sin(g), math.cos(g))), ancho * (0.55 + 0.45 * min(1, t * 4))))
+    cinta_malla(nombre, pts, M_CINTA)
 
 # ───────────────────────── estudio: fondo, suelo y luces ─────────────────────────
 mundo = bpy.data.worlds.new('mundo')
@@ -649,11 +767,13 @@ if A.gpu:
             print('no', tipo, err)
 
 vs = escena.view_settings
+# 'Standard' conserva los azules saturados de la marca (AgX los vuelve verdosos y pálidos al subir la luz)
+vs.view_transform = 'Standard'
 try:
-    vs.view_transform = 'AgX'
-    vs.look = 'AgX - Medium High Contrast'
+    vs.look = 'Medium High Contrast'
 except Exception:
-    vs.view_transform = 'Filmic'
+    pass
+vs.exposure = -0.35
 escena.render.image_settings.file_format = 'PNG'
 escena.render.image_settings.color_mode = 'RGB'
 

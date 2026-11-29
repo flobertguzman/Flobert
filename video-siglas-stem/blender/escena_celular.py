@@ -250,7 +250,7 @@ pcb = vacio('pcb', padre=cel, pos=(0, 0, 0))
 PW, PH = W - 0.09, H - 0.09
 placa = placa_redonda('placa', PW, 0.014, PH, 0.05, M_PLACA, bisel=0.003, seg=10, padre=pcb)
 yf = -0.0075  # cara frontal de la placa
-M_PISTA = emisor('pista', CIAN, 0.3 + 3.6 * E['placa'])
+M_PISTA = emisor('pista', CIAN, 0.3 + 4.2 * E['placa'])
 M_PISTA2 = emisor('pista2', srgb('#2E9BFF'), 0.25 + 3.0 * E['placa'])
 M_NUCLEO = emisor('nucleo', srgb('#8FEFFF'), 0.5 + 9.0 * E['placa'])
 
@@ -277,7 +277,7 @@ CX, CZ, CW = 0.0, 0.02, 0.21
 chip('cpu', CX, CZ, CW, CW, alto=0.018)
 placa_redonda('cpu_luz', CW * 0.62, 0.002, CW * 0.62, 0.012, M_NUCLEO, bisel=0, seg=4, padre=pcb, pos=(CX, yf - 0.019, CZ))
 # chips secundarios
-for k in range(95):
+for k in range(70):
     for _ in range(30):
         w = random.choice([0.03, 0.04, 0.055, 0.07, 0.09])
         h = random.choice([0.025, 0.035, 0.05, 0.065])
@@ -294,46 +294,67 @@ for k in range(140):
         placa_redonda(f'smd_{k}', 0.02, 0.006, 0.011, 0.001, M_ORO if k % 3 == 0 else M_CHIP, bisel=0, seg=1, padre=pcb, pos=(x, yf - 0.003, z))
         ocupado.append((x, z, 0.02, 0.012))
 
-# pistas: salen del procesador y recorren la placa con tramos rectos y diagonales a 45°
+# pistas: salen del procesador en haces paralelos (recto → diagonal a 45° → recto), como un abanico ordenado
 yp = yf - 0.0012
-n_pistas = 280
-for k in range(n_pistas):
-    lado = k % 4
-    t = (k // 4 + 0.5) / (n_pistas / 4)
-    u = (t - 0.5) * CW * 0.92
-    if lado == 0:
-        x, z, dx, dz = CX + u, CZ + CW / 2, 0, 1
-    elif lado == 1:
-        x, z, dx, dz = CX + u, CZ - CW / 2, 0, -1
-    elif lado == 2:
-        x, z, dx, dz = CX + CW / 2, CZ + u, 1, 0
-    else:
-        x, z, dx, dz = CX - CW / 2, CZ + u, -1, 0
-    pts = [(x, yp, z)]
-    largo = random.uniform(0.04, 0.12) + abs(u) * 0.8
-    x, z = x + dx * largo, z + dz * largo
-    pts.append((x, yp, z))
-    for _ in range(random.randint(2, 5)):
-        # tramo diagonal y luego recto
-        sgn = 1 if (u >= 0) else -1
-        dg = random.uniform(0.02, 0.09)
-        if dz != 0:
-            x, z = x + sgn * dg, z + dz * dg
+POR_LADO = 34
+paso_p = CW * 0.94 / POR_LADO
+k = 0
+for lado in range(4):
+    for i in range(POR_LADO):
+        u = (i - (POR_LADO - 1) / 2) * paso_p
+        r = abs(i - (POR_LADO - 1) / 2)  # rango desde el centro del lado
+        sg = 1 if u >= 0 else -1
+        if lado == 0:
+            x, z, dx, dz, tx, tz = CX + u, CZ + CW / 2, 0, 1, sg, 0
+        elif lado == 1:
+            x, z, dx, dz, tx, tz = CX + u, CZ - CW / 2, 0, -1, sg, 0
+        elif lado == 2:
+            x, z, dx, dz, tx, tz = CX + CW / 2, CZ + u, 1, 0, 0, sg
         else:
-            x, z = x + dx * dg, z + sgn * dg
-        x = max(-PW / 2 + 0.02, min(PW / 2 - 0.02, x))
-        z = max(-PH / 2 + 0.03, min(PH / 2 - 0.03, z))
+            x, z, dx, dz, tx, tz = CX - CW / 2, CZ + u, -1, 0, 0, sg
+        pts = [(x, yp, z)]
+        l0 = 0.02 + (POR_LADO / 2 - r) * 0.004
+        x, z = x + dx * l0, z + dz * l0
         pts.append((x, yp, z))
-        if random.random() < 0.35:
-            dx, dz = (0, random.choice([-1, 1])) if dz == 0 else (random.choice([-1, 1]), 0)
-        rc = random.uniform(0.05, 0.3)
-        x, z = x + dx * rc, z + dz * rc
-        x = max(-PW / 2 + 0.02, min(PW / 2 - 0.02, x))
-        z = max(-PH / 2 + 0.03, min(PH / 2 - 0.03, z))
+        dg = 0.01 + r * 0.0065
+        x, z = x + (dx + tx) * dg, z + (dz + tz) * dg
+        x = max(-PW / 2 + 0.018, min(PW / 2 - 0.018, x))
+        z = max(-PH / 2 + 0.025, min(PH / 2 - 0.025, z))
         pts.append((x, yp, z))
-    m = M_PISTA if k % 5 else M_PISTA2
-    tubo(f'pista_{k}', pts, 0.0009, m, padre=pcb, res=1)
-    cilindro(f'via_{k}', 0.003, 0.003, m, pos=pts[-1], rot=(math.pi / 2, 0, 0), padre=pcb, verts=10)
+        # tramo largo: los laterales giran hacia arriba o abajo para recorrer la placa
+        if lado >= 2:
+            l1 = 0.01 + r * 0.002
+            x = max(-PW / 2 + 0.018, min(PW / 2 - 0.018, x + dx * l1))
+            pts.append((x, yp, z))
+            largo = random.uniform(0.15, 0.62)
+            z = z + tz * largo
+        else:
+            largo = random.uniform(0.12, 0.6)
+            z = z + dz * largo
+        x = max(-PW / 2 + 0.018, min(PW / 2 - 0.018, x))
+        z = max(-PH / 2 + 0.025, min(PH / 2 - 0.025, z))
+        pts.append((x, yp, z))
+        if random.random() < 0.45:
+            q = random.uniform(0.02, 0.07)
+            x = max(-PW / 2 + 0.018, min(PW / 2 - 0.018, x + random.choice([-1, 1]) * q))
+            z = max(-PH / 2 + 0.025, min(PH / 2 - 0.025, z + (dz if lado < 2 else tz) * q))
+            pts.append((x, yp, z))
+        m = M_PISTA if k % 5 else M_PISTA2
+        tubo(f'pista_{k}', pts, 0.00085, m, padre=pcb, res=1)
+        cilindro(f'via_{k}', 0.003, 0.003, m, pos=pts[-1], rot=(math.pi / 2, 0, 0), padre=pcb, verts=10)
+        k += 1
+# pistas secundarias cortas entre componentes
+for q in range(110):
+    x = random.uniform(-PW / 2 + 0.03, PW / 2 - 0.03)
+    z = random.uniform(-PH / 2 + 0.04, PH / 2 - 0.04)
+    pts = [(x, yp, z)]
+    for _ in range(random.randint(1, 3)):
+        if random.random() < 0.5:
+            x = max(-PW / 2 + 0.018, min(PW / 2 - 0.018, x + random.choice([-1, 1]) * random.uniform(0.03, 0.12)))
+        else:
+            z = max(-PH / 2 + 0.025, min(PH / 2 - 0.025, z + random.choice([-1, 1]) * random.uniform(0.03, 0.14)))
+        pts.append((x, yp, z))
+    tubo(f'pista_s_{q}', pts, 0.0008, M_PISTA2, padre=pcb, res=1)
 
 # 3 · tapa trasera. Al despiezar se ve por DENTRO (vista desde el frente): bandeja con la batería y los módulos
 #     de cámara por su cara interior. Las lentes quedan en la cara exterior, que no se ve desde aquí.
@@ -447,8 +468,8 @@ if E['anillo']:
 
 # ───────────────────────── cinta de vidrio (elemento gráfico de la campaña) ─────────────────────────
 # Entra por la derecha, rodea el celular por detrás formando un lazo y vuelve a salir por la derecha.
-RUTA = [(9.0, 3.2, 2.75), (5.0, 2.9, 2.5), (2.6, 2.5, 2.35), (0.9, 2.5, 2.3), (-0.5, 2.3, 2.2), (-1.35, 1.8, 1.95),
-        (-1.55, 1.2, 1.6), (-1.0, 0.85, 1.3), (0.2, 1.0, 1.2), (1.6, 1.5, 1.35), (3.2, 2.1, 1.6), (5.5, 2.5, 1.7), (9.5, 2.8, 1.6)]
+RUTA = [(9.0, 2.6, 2.75), (5.0, 2.4, 2.5), (2.6, 2.1, 2.35), (1.0, 2.1, 2.3), (-0.3, 1.95, 2.2), (-1.05, 1.55, 1.95),
+        (-1.2, 1.05, 1.6), (-0.75, 0.75, 1.3), (0.3, 0.9, 1.18), (1.6, 1.3, 1.3), (3.2, 1.8, 1.55), (5.5, 2.1, 1.65), (9.5, 2.3, 1.55)]
 
 
 def perfil(nombre, ancho, grueso, desplaz=0.0, n=24):
@@ -577,8 +598,8 @@ escena.camera = cam
 cam_d.lens = 62
 if A.formato == '16x9':
     escena.render.resolution_x, escena.render.resolution_y = 1920, 1080
-    cam.location = (-0.9, -8.6, 2.15)
-    mira = Vector((0.5, 0, 1.12))
+    cam.location = (-0.8, -7.9, 2.05)
+    mira = Vector((0.5, 0, 1.22))
     cam_d.shift_x = -0.12  # el celular queda en la mitad derecha; la izquierda se reserva para el texto
 else:
     escena.render.resolution_x, escena.render.resolution_y = 1080, 1920

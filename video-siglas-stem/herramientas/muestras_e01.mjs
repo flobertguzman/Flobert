@@ -1,0 +1,16 @@
+// Fotogramas sueltos del episodio 1 para revisar el diseño. Uso: node herramientas/muestras_e01.mjs 14 80 200 …
+import { bundle } from '@remotion/bundler';
+import { renderStill, selectComposition } from '@remotion/renderer';
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+
+const frames = process.argv.slice(2).map(Number);
+const browserExecutable = process.env.NAVEGADOR || '/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell';
+mkdirSync('out/e01', { recursive: true });
+const serveUrl = await bundle({ entryPoint: path.resolve('src/index.ts') });
+const composition = await selectComposition({ serveUrl, id: 'Serie-E01-celular-16x9', browserExecutable });
+for (const frame of frames) {
+  const output = `out/e01/f_${frame}.png`;
+  await renderStill({ serveUrl, composition, frame, output, browserExecutable, scale: 0.5 });
+  console.log('ok', output);
+}

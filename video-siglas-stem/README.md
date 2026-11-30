@@ -89,6 +89,27 @@ Notas para repetir un tramo:
 
 Texto, botones S·T·E·M, cierre y audio van en Remotion.
 
+### Montaje final (Remotion + speed ramping + música)
+
+```bash
+# 1. fuente: los seis tramos + el tramo final que prolonga el último plano, a 24 fps nativos
+python3 herramientas/une_tramos.py out/seedance/toma24.mp4 entregables/serie-cual/seedance/tramos/tramo_*.mp4 out/seedance/tramo_final_ext.mp4 --fps 24
+# 2. speed ramping sincronizado con la música (curva en src/serie/e01_tiempos.json)
+python3 -I herramientas/rampa.py out/seedance/toma24.mp4 public/serie/e01_rampa.mp4
+# 3. banda sonora: música + efectos en cada golpe → public/serie/e01_audio.wav (−15 LUFS)
+python3 -I herramientas/audio_e01.py
+# 4. render (composición «Serie-E01-celular-16x9»)
+npx remotion render Serie-E01-celular-16x9 out/e01/E01_celular_16x9.mp4 --codec=h264 --crf=16 --color-space=bt709 \
+  --browser-executable=/opt/pw-browsers/chromium_headless_shell-1243/chrome-headless-shell-linux64/chrome-headless-shell
+```
+
+- `src/serie/e01_tiempos.json` es la única fuente de tiempos: los pares `rampa` dicen qué segundo de la toma se
+  ve en cada segundo del video, y los `eventos` caen en los golpes de la música (0,615 · 5,433 · 10,24 · 15,116 s).
+  Si cambia la música, se ajustan aquí y se vuelven a correr los pasos 2–4.
+- Todo el texto está en `src/serie/contenido.ts` (`ra: true` = falta aprobación del MESCyT).
+- La música es de ElevenLabs Music v2.5 (generada en Higgsfield, 132 BPM); los efectos se sintetizan con
+  `herramientas/audio.py`.
+
 ### Escena 3D en Blender (descartada para la imagen final)
 
 Se conserva como referencia de movimiento. No se usa en el video final: el acabado no alcanzaba al storyboard.

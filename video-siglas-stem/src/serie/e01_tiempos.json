@@ -1,0 +1,42 @@
+{
+  "nota": "Tiempos del episodio 1 en segundos. 'rampa' = pares [salida, fuente]: en qué segundo de la toma continua (fuente) está cada momento del video final (salida). Los golpes de la música caen en 0,615 · 5,433 · 10,24 · 15,116 y la subida final en 19,9. Lo leen herramientas/rampa.py, herramientas/audio_e01.py y Remotion.",
+  "fps": 30,
+  "duracion": 22.8,
+  "fuente_fin_toma": 24.4,
+  "rampa": [
+    [0.0, 0.0],
+    [0.615, 1.0],
+    [1.52, 2.45],
+    [4.98, 4.6],
+    [5.433, 6.2],
+    [7.7, 8.35],
+    [8.15, 10.6],
+    [9.79, 12.45],
+    [10.24, 13.95],
+    [12.05, 15.95],
+    [12.5, 18.25],
+    [14.66, 20.4],
+    [15.116, 22.9],
+    [16.616, 24.4],
+    [22.8, 30.584]
+  ],
+  "eventos": {
+    "titulo": 0.1,
+    "anillo": 0.615,
+    "cuenta": [1.52, 2.43, 3.34, 4.25],
+    "S": 5.433,
+    "T": 8.15,
+    "E": 10.24,
+    "M": 12.5,
+    "cuatro": 15.116,
+    "titular": 16.45,
+    "pregunta": 18.95,
+    "cierre": 20.3
+  },
+  "objetivos": {
+    "S": [0.70, 0.47],
+    "T": [0.67, 0.42],
+    "E": [0.62, 0.50],
+    "M": [0.665, 0.57]
+  }
+}

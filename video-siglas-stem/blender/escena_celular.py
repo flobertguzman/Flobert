@@ -844,7 +844,7 @@ def cinta_malla(nombre, puntos, mat, cerrada=False, grosor=0.12, grosor_sup=0.06
 
 
 M_CINTA = mat_cinta('cinta_vidrio')
-M_CINTA_F = mat_cinta('cinta_fondo', fuerza=0.55, opacidad=0.7)
+M_CINTA_F = mat_cinta('cinta_fondo', fuerza=0.7, opacidad=0.85)
 # La cinta son aros de vidrio que ENVUELVEN al celular (la cámara puede girar 360° y siempre hay banda detrás y
 # un tramo bajo en primer término). Cada aro tiene ondas, torsión y ancho variables: al girar sobre su eje la
 # banda fluye de verdad. Jerarquía: pivote (precesión: hacia dónde se inclina) → inclinación → malla (giro).
@@ -873,24 +873,24 @@ aro_cinta('cinta_aro', (-0.35, 2.25, 1.32), 1.5, 0.72, 27, M_CINTA, onda=0.07, l
 # Bandas largas que cruzan toda la escena por detrás, como en los cuadros 1, 2, 3 y 6 del storyboard. Son más
 # largas que el encuadre y se deslizan a lo largo: sus ondas y torsiones viajan, así que la banda fluye.
 BANDAS = []
-for _nombre, _y0, _z0, _fase, _ancho, _amp in [('banda_media', 3.1, 1.75, 0.3, 0.5, 0.42), ('banda_baja', 2.3, 0.95, 2.1, 0.62, 0.3)]:
+for _nombre, _y0, _z0, _fase, _ancho, _amp in [('banda_media', 4.2, 1.95, 0.3, 0.36, 0.38), ('banda_baja', 3.3, 1.0, 2.1, 0.46, 0.26)]:
     _pts = []
     for _i in range(520):
         _x = -22 + 52 * _i / 519
         _c = Vector((_x, _y0 + 0.55 * math.sin(_x * 0.5 + _fase), _z0 + _amp * math.sin(_x * 0.62 + _fase * 1.7) + 0.12 * math.sin(_x * 1.9 + _fase)))
         _g = math.radians(14 + 34 * math.sin(_x * 0.55 + _fase) + 12 * math.sin(_x * 1.3))
         _pts.append((_c, Vector((0, math.sin(_g), math.cos(_g))), _ancho * (1 + 0.25 * math.sin(_x * 0.8 + _fase * 2))))
-    BANDAS.append(cinta_malla(_nombre, _pts, M_CINTA, uv_largo=26.0))
+    BANDAS.append(cinta_malla(_nombre, _pts, M_CINTA_F, grosor=0.09, grosor_sup=0.045, uv_largo=26.0))
 
 
 def coloca_cintas(f=0, remolino=0.0):
     """Hace fluir las cintas. remolino 0…1 lleva el aro a envolver al celular (cuadro 7 del storyboard)."""
     a = AROS[0]
     a['ob'].rotation_euler = (0, 0, f * 0.014)
-    a['piv'].location = Vector((-0.35, 2.25, 1.32)).lerp(Vector((CENTRO.x, 0.2, 1.05)), remolino)
-    a['piv'].scale = (1 + 0.55 * remolino,) * 3
+    a['piv'].location = Vector((-0.35, 2.25, 1.32)).lerp(Vector((CENTRO.x, 0.25, 0.6)), remolino)
+    a['piv'].scale = (1 + 0.3 * remolino, 1 + 0.3 * remolino, 1 - 0.45 * remolino)  # al envolver, la banda se hace más baja
     a['piv'].rotation_euler = (0, 0, 0.5 * remolino + 0.12 * math.sin(f * 0.02))
-    a['inc'].rotation_euler = (math.radians(27 - 9 * remolino + 4 * math.sin(f * 0.017)), math.radians(3 * math.sin(f * 0.023)), 0)
+    a['inc'].rotation_euler = (math.radians(27 - 13 * remolino + 4 * (1 - remolino) * math.sin(f * 0.017)), math.radians(3 * math.sin(f * 0.023)), 0)
     for k, b in enumerate(BANDAS):
         b.location = (((0.022, -0.017)[k]) * f + (0, 6)[k], 0, 0.06 * math.sin(f * 0.03 + k))
 
@@ -903,51 +903,38 @@ escena.world = mundo
 mundo.use_nodes = True
 nt = mundo.node_tree
 nt.nodes.clear()
-# Estudio oscuro envolvente (funciona con la cámara girando 360°): negro azulado arriba y abajo, una franja de
-# resplandor azul a la altura del horizonte, más intensa detrás del celular (+Y). El piso pulido la refleja,
-# así que el horizonte queda fundido.
+# Estudio oscuro: la cámara ve un degradado azul noche con un resplandor suave detrás del celular; el resto de
+# los rayos (luz ambiente y reflejos) ven un azul profundo uniforme y tenue.
 tc = nt.nodes.new('ShaderNodeTexCoord')
-sx = nt.nodes.new('ShaderNodeSeparateXYZ')
-nt.links.new(tc.outputs['Generated'], sx.inputs[0])
-az = nt.nodes.new('ShaderNodeMapRange')  # elevación de la mirada: -0,05 … 0,6
-az.inputs['From Min'].default_value = -0.05
-az.inputs['From Max'].default_value = 0.6
-nt.links.new(sx.outputs['Z'], az.inputs['Value'])
-re = nt.nodes.new('ShaderNodeValToRGB')  # el resplandor nace sobre el horizonte y se apaga hacia arriba
-re.color_ramp.interpolation = 'EASE'
-re.color_ramp.elements[0].position = 0.0
-re.color_ramp.elements[0].color = (0, 0, 0, 1)
-re.color_ramp.elements[1].position = 1.0
-re.color_ramp.elements[1].color = (0, 0, 0, 1)
-for _p, _v in ((0.09, 0.1), (0.3, 1.0), (0.55, 0.45), (0.8, 0.08)):
-    _e = re.color_ramp.elements.new(_p)
-    _e.color = (_v, _v, _v, 1)
-nt.links.new(az.outputs['Result'], re.inputs['Fac'])
-ay = nt.nodes.new('ShaderNodeMapRange')  # más luz hacia el fondo de la escena
-ay.inputs['From Min'].default_value = -1.0
-ay.inputs['From Max'].default_value = 1.0
-ay.inputs['To Min'].default_value = 0.3
-ay.inputs['To Max'].default_value = 1.0
-nt.links.new(sx.outputs['Y'], ay.inputs['Value'])
-pr_ = nt.nodes.new('ShaderNodeMath')
-pr_.operation = 'MULTIPLY'
-nt.links.new(re.outputs['Color'], pr_.inputs[0])
-nt.links.new(ay.outputs['Result'], pr_.inputs[1])
+mp = nt.nodes.new('ShaderNodeMapping')
+mp.inputs['Location'].default_value = (-0.6, -0.4, 0) if A.formato == '16x9' else (-0.5, -0.45, 0)
+mp.inputs['Scale'].default_value = (1.0, 0.75, 1) if A.formato == '16x9' else (0.75, 1.0, 1)
+nt.links.new(tc.outputs['Window'], mp.inputs['Vector'])
+gr = nt.nodes.new('ShaderNodeTexGradient')
+gr.gradient_type = 'SPHERICAL'
+nt.links.new(mp.outputs['Vector'], gr.inputs['Vector'])
 rp = nt.nodes.new('ShaderNodeValToRGB')
 rp.color_ramp.interpolation = 'EASE'
-rp.color_ramp.elements[0].position = 0.0
-rp.color_ramp.elements[0].color = srgb('#01040F')
+rp.color_ramp.elements[0].position = 0.2
+rp.color_ramp.elements[0].color = srgb('#020716')
 rp.color_ramp.elements[1].position = 1.0
-rp.color_ramp.elements[1].color = srgb('#2A63CC')
-for _p, _c in ((0.35, '#050F36'), (0.7, '#0C2F86')):
+rp.color_ramp.elements[1].color = srgb('#1F55B8')
+for _p, _c in ((0.5, '#061340'), (0.8, '#0C2E84')):
     _e = rp.color_ramp.elements.new(_p)
     _e.color = srgb(_c)
-nt.links.new(pr_.outputs[0], rp.inputs['Fac'])
-fondo = nt.nodes.new('ShaderNodeBackground')
-fondo.inputs['Strength'].default_value = 1.0
-nt.links.new(rp.outputs['Color'], fondo.inputs['Color'])
+nt.links.new(gr.outputs['Fac'], rp.inputs['Fac'])
+fondo_cam = nt.nodes.new('ShaderNodeBackground')
+nt.links.new(rp.outputs['Color'], fondo_cam.inputs['Color'])
+fondo_luz = nt.nodes.new('ShaderNodeBackground')
+fondo_luz.inputs['Color'].default_value = srgb('#0A2266')
+fondo_luz.inputs['Strength'].default_value = 0.35
+lp = nt.nodes.new('ShaderNodeLightPath')
+mx = nt.nodes.new('ShaderNodeMixShader')
+nt.links.new(lp.outputs['Is Camera Ray'], mx.inputs['Fac'])
+nt.links.new(fondo_luz.outputs[0], mx.inputs[1])
+nt.links.new(fondo_cam.outputs[0], mx.inputs[2])
 ow = nt.nodes.new('ShaderNodeOutputWorld')
-nt.links.new(fondo.outputs[0], ow.inputs[0])
+nt.links.new(mx.outputs[0], ow.inputs[0])
 
 # suelo: azul profundo satinado que se funde con el fondo a lo lejos
 bpy.ops.mesh.primitive_plane_add(size=80, location=(0, 0, 0))
@@ -956,9 +943,9 @@ ms = bpy.data.materials.new('suelo')
 ms.use_nodes = True
 nts = ms.node_tree
 ps = nts.nodes['Principled BSDF']
-pon(ps, 'Base Color', srgb('#030817'))
-pon(ps, 'Roughness', 0.16)
-pon(ps, ['Coat Weight', 'Clearcoat'], 0.6)
+pon(ps, 'Base Color', srgb('#020510'))
+pon(ps, 'Roughness', 0.3)
+pon(ps, ['Coat Weight', 'Clearcoat'], 0.25)
 suelo.data.materials.append(ms)  # piso de estudio pulido: refleja el celular y la cinta
 
 
@@ -993,9 +980,14 @@ try:
         sin_cinta.objects.link(ob)
     for co in sin_cinta.collection_objects:
         co.light_linking.link_state = 'EXCLUDE'
+    sin_piso = bpy.data.collections.new('sin_cinta_ni_piso')
+    for ob in CINTAS + [suelo]:
+        sin_piso.objects.link(ob)
+    for co in sin_piso.collection_objects:
+        co.light_linking.link_state = 'EXCLUDE'
     for ob in col.objects:
         if ob.type == 'LIGHT':
-            ob.light_linking.receiver_collection = sin_cinta
+            ob.light_linking.receiver_collection = sin_piso if ob.name.startswith('tira') else sin_cinta
 except Exception as err:
     print('sin enlace de luces:', err)
 
@@ -1189,10 +1181,10 @@ CAM_TOMA = [
     (150, (0.0, -6.9, 1.6), (0.8, -0.1, 1.35), 60),
     (180, (1.5, -7.1, 1.1), (0.55, 0, 1.4), 58),   # T: contrapicado a la pantalla
     (210, (1.2, -7.3, 1.2), (0.55, 0, 1.4), 58),
-    (240, (-0.8, -7.9, 2.05), (0.5, 0, 1.22), 62),  # E: el despiece aprobado
-    (270, (-0.5, -7.5, 1.95), (0.5, 0, 1.22), 62),
-    (305, (-0.7, -3.9, 1.4), (0.4, -0.3, 2.0), 58),  # M: macro de la cámara
-    (330, (-0.6, -4.2, 1.5), (0.4, -0.3, 2.0), 58),
+    (240, (-0.9, -8.5, 2.1), (0.5, 0, 1.36), 62),  # E: el despiece aprobado
+    (270, (-0.5, -8.0, 2.0), (0.5, 0, 1.36), 62),
+    (305, (1.7, -5.7, 1.45), (0.05, -0.5, 1.85), 54),  # M: la cámara trasera de perfil, la malla sale hacia la izquierda
+    (330, (1.4, -5.4, 1.6), (0.05, -0.5, 1.85), 54),
     (400, (2.4, -10.6, 1.9), (2.0, 0, 1.3), 52),   # las cuatro: se abre el plano, celular a la izquierda
     (525, (2.7, -11.3, 1.95), (2.1, 0, 1.3), 52),
 ]
@@ -1201,14 +1193,15 @@ CAM_TOMA = [
 def toma(f):
     """Plano secuencia del episodio (17,5 s): el celular hace todo; la cámara lo acompaña sin cortar."""
     e = {}
-    e['giro'] = clave(f, [(0, 150), (24, 205), (45, 200), (66, 180), (90, 180), (104, 165), (150, 165), (172, 0), (210, 0), (226, -50),
-                          (270, -50), (296, -205), (330, -205), (362, -360), (525, -350)])
-    e['incl'] = clave(f, [(0, 34), (24, 22), (45, 20), (66, 0), (90, 0), (104, 12), (150, 12), (166, 0), (210, 0), (226, 7), (270, 7),
+    # en la cuenta atrás el celular da una vuelta completa dentro del anillo de luz (cuadro 2 del storyboard)
+    e['giro'] = clave(f, [(0, 150), (24, 205), (45, 200), (90, -180), (104, -195), (150, -195), (172, -360), (210, -360), (226, -410),
+                          (270, -410), (296, -588), (330, -580), (362, -720), (525, -710)])
+    e['incl'] = clave(f, [(0, 34), (24, 22), (45, 20), (60, 0), (90, 0), (104, 12), (150, 12), (166, 0), (210, 0), (226, 7), (270, 7),
                           (296, 14), (330, 14), (362, 2), (525, 2)])
     if f < 45:
         e['alto'] = mezcla(3.7, 0.5, rebote(rampa(f, 0, 22)))
     else:
-        e['alto'] = clave(f, [(45, 0.5), (66, 0.24), (90, 0.24), (104, 0.5), (270, 0.45), (296, 0.55), (330, 0.55), (362, 0.3), (525, 0.3)])
+        e['alto'] = clave(f, [(45, 0.5), (66, 0.24), (90, 0.24), (104, 0.5), (270, 0.45), (296, 0.5), (330, 0.5), (362, 0.46), (525, 0.46)])
     e['abre'] = fuera(rampa(f, 212, 226), 5) * (1 - suave(rampa(f, 270, 283)))
     e['tapa_fuera'] = fuera(rampa(f, 96, 112), 4) * (1 - suave(rampa(f, 144, 157)))
     e['bateria'] = suave(rampa(f, 106, 122)) * (1 - suave(rampa(f, 140, 152)))

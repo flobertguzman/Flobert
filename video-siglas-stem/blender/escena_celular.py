@@ -34,6 +34,7 @@ ap.add_argument('--anim', action='store_true', help='renderiza la toma animada c
 ap.add_argument('--cuadro', type=int, default=-1, help='renderiza un solo fotograma de la toma animada')
 ap.add_argument('--paso', type=int, default=1, help='salto de fotogramas (2 = previsualización a 15 fps)')
 ap.add_argument('--video', action='store_true', help='con --anim: escribe un MP4 en vez de la secuencia PNG')
+ap.add_argument('--vista', default='filmic', help='tratamiento de color: agx · filmic · standard')
 A = ap.parse_args(argv)
 ANIM = A.anim or A.cuadro >= 0
 
@@ -219,7 +220,7 @@ M_TAPA = material('tapa', srgb('#22397A'), metal=0.0, rug=0.38, barniz=0.5)
 M_NEGRO = material('negro', (0.004, 0.005, 0.01, 1), rug=0.08, barniz=1.0)
 M_LENTE = material('lente', (0.003, 0.004, 0.012, 1), rug=0.02, barniz=1.0)
 M_ARO = material('aro', srgb('#101C40'), metal=1.0, rug=0.15)
-M_PLACA = material('placa', srgb('#03182B'), rug=0.45, barniz=0.5)
+M_PLACA = material('placa', srgb('#021020'), rug=0.55, barniz=0.15)
 M_CHIP = material('chip', (0.012, 0.016, 0.024, 1), metal=0.2, rug=0.3)
 M_CHIP2 = material('chip2', srgb('#27343F'), metal=0.9, rug=0.35)
 M_ORO = material('oro', (0.9, 0.62, 0.25, 1), metal=1.0, rug=0.3)
@@ -241,9 +242,12 @@ corte = placa_redonda('corte_frente', W - 0.07, D * 2, H - 0.07, RADIO - 0.03, M
 resta(aro, corte)
 placa_redonda('muesca', 0.2, D * 0.3, 0.05, 0.022, M_NEGRO, bisel=0.003, seg=8, padre=frente, pos=(0, -D * 0.12, H / 2 - 0.058))
 PANT, ICONOS, GLIFOS, M_UI = [], [], [], None
+# cristal frontal: se queda en el marco al despiezar (se ve la placa a través, con los reflejos del estudio)
+M_CRISTAL = material('cristal', srgb('#DCEBFF'), rug=0.02, trans=1.0, ior=1.5)
+placa_redonda('cristal', W - 0.06, 0.008, H - 0.06, RADIO - 0.026, M_CRISTAL, bisel=0.002, padre=frente, pos=(0, -D * 0.2 - 0.012, 0))
 if ANIM or ab < 0.5:
     # pantalla (solo con el celular cerrado)
-    PANT.append(placa_redonda('cristal', W - 0.06, 0.012, H - 0.06, RADIO - 0.026, M_NEGRO, bisel=0.003, padre=frente, pos=(0, -D * 0.2, 0)))
+    PANT.append(placa_redonda('respaldo', W - 0.066, 0.004, H - 0.066, RADIO - 0.03, M_NEGRO, bisel=0, padre=frente, pos=(0, -D * 0.2 + 0.004, 0)))
     brillo = 0.03 + 1.5 * E['pantalla']
     # fondo de pantalla: degradado azul bajo un cristal brillante (refleja el estudio)
     M_UI = bpy.data.materials.new('ui_fondo')
@@ -384,8 +388,8 @@ for _i, (_x, _z, _w, _h) in enumerate([(PW / 2, PH * 0.2, 0.07, 0.3), (-PW / 2, 
 # canto dorado
 placa_redonda('canto', PW + 0.004, 0.004, PH + 0.004, 0.052, M_ORO, bisel=0, seg=10, padre=pcb, pos=(0, 0.004, 0))
 yf = -0.0075  # cara frontal de la placa
-M_PISTA = emisor('pista', (0.0, 0.62, 1.0, 1), 0.25 + 3.4 * E['placa'])
-M_PISTA2 = emisor('pista2', (0.0, 0.28, 1.0, 1), 0.25 + 3.0 * E['placa'])
+M_PISTA = emisor('pista', (0.0, 0.62, 1.0, 1), 0.2 + 2.3 * E['placa'])
+M_PISTA2 = emisor('pista2', (0.0, 0.28, 1.0, 1), 0.2 + 2.0 * E['placa'])
 M_NUCLEO = emisor('nucleo', (0.1, 0.85, 1.0, 1), 0.4 + 9.0 * E['placa'])
 
 ocupado = []
@@ -627,7 +631,7 @@ if ab < 0.5:
     interior.scale = (1, 0.2, 1)
 
 # ───────────────────────── bloque de vidrio esmerilado ─────────────────────────
-M_LOSA = material('losa', srgb('#CFE3FF'), rug=0.22, trans=0.93, ior=1.25, emision=srgb('#6FA6F0'), fuerza=0.1)
+M_LOSA = material('losa', srgb('#CFE3FF'), rug=0.18, trans=0.93, ior=1.3, emision=srgb('#4F8FF0'), fuerza=0.22)
 losa = placa_redonda('losa', 2.5, 1.7, LOSA_Z, 0.16, M_LOSA, bisel=0.05, seg=24, pos=(0.7, 0.2, LOSA_Z / 2), eje='Z')
 losa.rotation_euler = (0, 0, math.radians(-9))
 
@@ -775,7 +779,7 @@ def mat_cinta(nombre, fuerza=1.0, opacidad=1.0):
 CINTAS = []
 
 
-def cinta_malla(nombre, puntos, mat, cerrada=False, grosor=0.12, grosor_sup=0.06, K=64):
+def cinta_malla(nombre, puntos, mat, cerrada=False, grosor=0.12, grosor_sup=0.06, K=64, uv_largo=4.0):
     """puntos: lista de (centro, dirección_del_ancho, ancho). Construye una cinta con VOLUMEN: lámina de vidrio de
     sección redondeada que se afina hacia el borde superior (canto fino arriba, labio más lleno abajo), sin filos.
     UV: u a lo largo, v a lo ancho."""
@@ -816,7 +820,7 @@ def cinta_malla(nombre, puntos, mat, cerrada=False, grosor=0.12, grosor_sup=0.06
             (v1, a1), (v2, a2), (v3, a3), (v4, a4) = anillos[i][k], anillos[i2][k], anillos[i2][k2], anillos[i][k2]
             f = bm.faces.new((v1, v2, v3, v4))
             for lp, (uu, vv) in zip(f.loops, [(i / tramos, a1), ((i + 1) / tramos, a2), ((i + 1) / tramos, a3), (i / tramos, a4)]):
-                lp[uvl].uv = (uu * 4.0, vv)
+                lp[uvl].uv = (uu * uv_largo, vv)
     me = bpy.data.meshes.new(nombre)
     bm.to_mesh(me)
     bm.free()
@@ -831,30 +835,42 @@ def cinta_malla(nombre, puntos, mat, cerrada=False, grosor=0.12, grosor_sup=0.06
 
 
 M_CINTA = mat_cinta('cinta_vidrio')
-# aro inclinado hacia la cámara (lado lejano más alto), centrado a la izquierda y detrás del celular
-AC = Vector((-0.35, 2.25, 1.32))
-AR = 1.5
-INCL = math.radians(27)
-aro_pts = []
-NA = 220
-for i in range(NA):
-    a = math.tau * i / NA
-    radial = Vector((math.cos(a), math.sin(a), 0))
-    c = AC + radial * AR + Vector((0, 0, AR * math.sin(INCL) * math.sin(a)))
-    arriba = Vector((0, -math.sin(INCL), math.cos(INCL)))  # normal del plano del aro
-    d = arriba * math.cos(math.radians(16)) + radial * math.sin(math.radians(16))  # borde abierto hacia fuera, como un cuenco
-    aro_pts.append((c, d, 0.72 + 0.05 * math.sin(a * 2 + 0.6)))
-cinta_malla('cinta_aro', aro_pts, M_CINTA, cerrada=True)
-# ramas que salen por la derecha
-for nombre, z0, y0, fase, ancho in [('rama_sup', 2.3, 3.2, 0.3, 0.4), ('rama_inf', 1.3, 2.4, 2.1, 0.46)]:
+M_CINTA_F = mat_cinta('cinta_fondo', fuerza=0.55, opacidad=0.7)
+# La cinta son aros de vidrio que ENVUELVEN al celular (la cámara puede girar 360° y siempre hay banda detrás y
+# un tramo bajo en primer término). Cada aro tiene ondas, torsión y ancho variables: al girar sobre su eje la
+# banda fluye de verdad. Jerarquía: pivote (precesión: hacia dónde se inclina) → inclinación → malla (giro).
+AROS = []
+
+
+def aro_cinta(nombre, centro, R, ancho, incl, mat, onda=0.12, lobulos=3, vuelco=16, vuelco_var=14, n=320, grosor=0.12, grosor_sup=0.06):
+    piv = vacio(nombre + '_piv', pos=centro)
+    inc = vacio(nombre + '_inc', padre=piv, rot=(math.radians(incl), 0, 0))
     pts = []
-    for i in range(140):
-        t = i / 139
-        x = 1.0 + 9.5 * t
-        c = Vector((x, y0 + 0.5 * math.sin(t * 5 + fase), z0 + 0.3 * math.sin(t * 6.5 + fase) + 0.25 * t))
-        g = math.radians(18 + 30 * math.sin(t * 5.5 + fase))
-        pts.append((c, Vector((0, math.sin(g), math.cos(g))), ancho * (0.55 + 0.45 * min(1, t * 4))))
-    cinta_malla(nombre, pts, M_CINTA)
+    for k in range(n):
+        a = math.tau * k / n
+        radial = Vector((math.cos(a), math.sin(a), 0))
+        c = radial * (R + 0.06 * R * math.sin(2 * a + 1.3)) + Vector((0, 0, onda * math.sin(lobulos * a + 0.4)))
+        v = math.radians(vuelco + vuelco_var * math.sin(2 * a + 1.1) + 0.5 * vuelco_var * math.sin(5 * a))
+        d = Vector((0, 0, 1)) * math.cos(v) + radial * math.sin(v)
+        pts.append((c, d, ancho * (1 + 0.22 * math.sin(lobulos * a + 2.0) + 0.1 * math.sin(7 * a))))
+    ob = cinta_malla(nombre, pts, mat, cerrada=True, grosor=grosor, grosor_sup=grosor_sup, uv_largo=round(R * 2.7))
+    ob.parent = inc
+    AROS.append(dict(piv=piv, inc=inc, ob=ob))
+    return ob
+
+
+ZC = LOSA_Z + E['alto'] + H / 2
+aro_cinta('cinta_aro', (CENTRO.x, 0, ZC + 0.0), 3.2, 0.55, 17, M_CINTA)
+aro_cinta('cinta_aro2', (CENTRO.x, 0, ZC + 0.12), 3.9, 0.3, 12, M_CINTA, onda=0.2, lobulos=4, vuelco=30, vuelco_var=30, grosor=0.09, grosor_sup=0.05)
+aro_cinta('cinta_fondo', (CENTRO.x, 0, ZC + 0.6), 12.0, 1.5, 4, M_CINTA_F, onda=0.5, lobulos=5, vuelco=8, vuelco_var=22, n=480, grosor=0.16, grosor_sup=0.08)
+
+
+def coloca_aros(acimut, f=0):
+    """Orienta la inclinación de los aros hacia la cámara (lado lejano alto, tramo cercano bajo) y los hace girar."""
+    for k, a in enumerate(AROS):
+        a['piv'].rotation_euler = (0, 0, acimut + (0.0, 0.35, 0.0)[k])
+        a['ob'].rotation_euler = (0, 0, f * (0.012, -0.016, 0.004)[k] + k * 1.7)
+
 
 # ───────────────────────── estudio: fondo, suelo y luces ─────────────────────────
 mundo = bpy.data.worlds.new('mundo')
@@ -862,37 +878,51 @@ escena.world = mundo
 mundo.use_nodes = True
 nt = mundo.node_tree
 nt.nodes.clear()
-# lo que ve la cámara: degradado azul con un resplandor suave detrás del celular
+# Estudio oscuro envolvente (funciona con la cámara girando 360°): negro azulado arriba y abajo, una franja de
+# resplandor azul a la altura del horizonte, más intensa detrás del celular (+Y). El piso pulido la refleja,
+# así que el horizonte queda fundido.
 tc = nt.nodes.new('ShaderNodeTexCoord')
-mp = nt.nodes.new('ShaderNodeMapping')
-mp.inputs['Location'].default_value = (-0.58, -0.56, 0) if A.formato == '16x9' else (-0.5, -0.45, 0)
-mp.inputs['Scale'].default_value = (1.0, 0.75, 1) if A.formato == '16x9' else (0.75, 1.0, 1)
-nt.links.new(tc.outputs['Window'], mp.inputs['Vector'])
-gr = nt.nodes.new('ShaderNodeTexGradient')
-gr.gradient_type = 'SPHERICAL'
-nt.links.new(mp.outputs['Vector'], gr.inputs['Vector'])
+sx = nt.nodes.new('ShaderNodeSeparateXYZ')
+nt.links.new(tc.outputs['Generated'], sx.inputs[0])
+az = nt.nodes.new('ShaderNodeMapRange')  # elevación de la mirada: -0,05 … 0,6
+az.inputs['From Min'].default_value = -0.05
+az.inputs['From Max'].default_value = 0.6
+nt.links.new(sx.outputs['Z'], az.inputs['Value'])
+re = nt.nodes.new('ShaderNodeValToRGB')  # el resplandor nace sobre el horizonte y se apaga hacia arriba
+re.color_ramp.interpolation = 'EASE'
+re.color_ramp.elements[0].position = 0.0
+re.color_ramp.elements[0].color = (0, 0, 0, 1)
+re.color_ramp.elements[1].position = 1.0
+re.color_ramp.elements[1].color = (0, 0, 0, 1)
+for _p, _v in ((0.09, 0.1), (0.3, 1.0), (0.55, 0.45), (0.8, 0.08)):
+    _e = re.color_ramp.elements.new(_p)
+    _e.color = (_v, _v, _v, 1)
+nt.links.new(az.outputs['Result'], re.inputs['Fac'])
+ay = nt.nodes.new('ShaderNodeMapRange')  # más luz hacia el fondo de la escena
+ay.inputs['From Min'].default_value = -1.0
+ay.inputs['From Max'].default_value = 1.0
+ay.inputs['To Min'].default_value = 0.3
+ay.inputs['To Max'].default_value = 1.0
+nt.links.new(sx.outputs['Y'], ay.inputs['Value'])
+pr_ = nt.nodes.new('ShaderNodeMath')
+pr_.operation = 'MULTIPLY'
+nt.links.new(re.outputs['Color'], pr_.inputs[0])
+nt.links.new(ay.outputs['Result'], pr_.inputs[1])
 rp = nt.nodes.new('ShaderNodeValToRGB')
 rp.color_ramp.interpolation = 'EASE'
-rp.color_ramp.elements[0].position = 0.25
-rp.color_ramp.elements[0].color = srgb('#0F2463')
+rp.color_ramp.elements[0].position = 0.0
+rp.color_ramp.elements[0].color = srgb('#01040F')
 rp.color_ramp.elements[1].position = 1.0
-rp.color_ramp.elements[1].color = srgb('#6FA3DE')
-e = rp.color_ramp.elements.new(0.62)
-e.color = srgb('#2A56B4')
-nt.links.new(gr.outputs['Fac'], rp.inputs['Fac'])
-fondo_cam = nt.nodes.new('ShaderNodeBackground')
-nt.links.new(rp.outputs['Color'], fondo_cam.inputs['Color'])
-# lo que ilumina y se refleja: un estudio azul uniforme y suave
-fondo_luz = nt.nodes.new('ShaderNodeBackground')
-fondo_luz.inputs['Color'].default_value = srgb('#3C6CC8')
-fondo_luz.inputs['Strength'].default_value = 0.55
-lp = nt.nodes.new('ShaderNodeLightPath')
-mx = nt.nodes.new('ShaderNodeMixShader')
-nt.links.new(lp.outputs['Is Camera Ray'], mx.inputs['Fac'])
-nt.links.new(fondo_luz.outputs[0], mx.inputs[1])
-nt.links.new(fondo_cam.outputs[0], mx.inputs[2])
+rp.color_ramp.elements[1].color = srgb('#2A63CC')
+for _p, _c in ((0.35, '#050F36'), (0.7, '#0C2F86')):
+    _e = rp.color_ramp.elements.new(_p)
+    _e.color = srgb(_c)
+nt.links.new(pr_.outputs[0], rp.inputs['Fac'])
+fondo = nt.nodes.new('ShaderNodeBackground')
+fondo.inputs['Strength'].default_value = 1.0
+nt.links.new(rp.outputs['Color'], fondo.inputs['Color'])
 ow = nt.nodes.new('ShaderNodeOutputWorld')
-nt.links.new(mx.outputs[0], ow.inputs[0])
+nt.links.new(fondo.outputs[0], ow.inputs[0])
 
 # suelo: azul profundo satinado que se funde con el fondo a lo lejos
 bpy.ops.mesh.primitive_plane_add(size=80, location=(0, 0, 0))
@@ -901,11 +931,10 @@ ms = bpy.data.materials.new('suelo')
 ms.use_nodes = True
 nts = ms.node_tree
 ps = nts.nodes['Principled BSDF']
-pon(ps, 'Base Color', srgb('#0F2466'))
-pon(ps, 'Roughness', 0.28)
-pon(ps, ['Coat Weight', 'Clearcoat'], 0.3)
-suelo.data.materials.append(ms)
-suelo.is_shadow_catcher = True
+pon(ps, 'Base Color', srgb('#030817'))
+pon(ps, 'Roughness', 0.16)
+pon(ps, ['Coat Weight', 'Clearcoat'], 0.6)
+suelo.data.materials.append(ms)  # piso de estudio pulido: refleja el celular y la cinta
 
 
 def luz_area(nombre, pos, hacia, tam, potencia, color=(1, 1, 1), visible=False):
@@ -923,11 +952,14 @@ def luz_area(nombre, pos, hacia, tam, potencia, color=(1, 1, 1), visible=False):
 
 
 c = tuple(CENTRO)
-luz_area('principal', (-3.2, -4.2, 4.4), c, (4.5, 4.5), 900)
-luz_area('relleno', (4.0, -3.4, 2.0), c, (3.5, 4.0), 320, color=(0.75, 0.86, 1.0))
-for _l in (luz_area('contra_cian', (3.2, 3.2, 3.0), c, (1.0, 3.6), 700, color=(0.5, 0.85, 1.0)), luz_area('contra_izq', (-3.4, 2.8, 2.4), c, (0.8, 3.0), 420, color=(0.6, 0.75, 1.0))):
-    _l.visible_glossy = False  # sin reflejos rectangulares quemados sobre la cinta de vidrio
-luz_area('cenital', (0.5, 0.4, 5.2), c, (3.0, 3.0), 380)
+# Esquema de producto: caja de luz suave arriba-izquierda, dos tiras de contorno por detrás (dibujan los cantos),
+# una tira cenital para los brillos largos del marco y un toque cálido bajo por la derecha.
+luz_area('principal', (-3.0, -4.6, 4.6), c, (3.6, 3.6), 520, color=(0.94, 0.97, 1.0))
+luz_area('tira_izq', (-3.7, 2.7, 2.6), c, (0.4, 4.4), 1100, color=(0.5, 0.82, 1.0))
+luz_area('tira_der', (3.7, 2.5, 2.9), c, (0.4, 4.4), 850, color=(0.72, 0.86, 1.0))
+luz_area('cenital', (0.5, 0.2, 5.2), c, (1.3, 3.8), 340)
+luz_area('calida', (4.0, -2.4, 0.8), c, (0.6, 2.4), 150, color=(1.0, 0.76, 0.6))
+luz_area('relleno', (0.2, -6.5, 1.4), c, (4.5, 2.2), 70, color=(0.7, 0.82, 1.0))
 # La cinta brilla por sí misma: se excluye de los focos para que no aparezcan reflejos blancos quemados sobre el
 # vidrio (sigue reflejando el estudio azul, que es uniforme).
 try:
@@ -962,7 +994,7 @@ else:
 cam.rotation_euler = (mira - Vector(cam.location)).to_track_quat('-Z', 'Y').to_euler()
 cam_d.dof.use_dof = True
 cam_d.dof.focus_distance = (CENTRO - Vector(cam.location)).length
-cam_d.dof.aperture_fstop = 4.0
+cam_d.dof.aperture_fstop = 3.2
 escena.render.resolution_percentage = A.escala
 
 # ───────────────────────── render ─────────────────────────
@@ -1001,17 +1033,35 @@ if A.gpu:
             print('no', tipo, err)
 
 vs = escena.view_settings
-# 'Standard' conserva los azules saturados de la marca (AgX los vuelve verdosos y pálidos al subir la luz)
-vs.view_transform = 'Standard'
-try:
-    vs.look = 'Medium High Contrast'
-except Exception:
-    pass
-vs.exposure = -0.35
+if A.vista == 'agx':
+    vs.view_transform = 'AgX'
+    for _lk in ('AgX - Punchy', 'Punchy'):
+        try:
+            vs.look = _lk
+            break
+        except Exception:
+            pass
+    vs.exposure = 0.35
+elif A.vista == 'filmic':
+    vs.view_transform = 'Filmic'
+    for _lk in ('Filmic - High Contrast', 'High Contrast'):
+        try:
+            vs.look = _lk
+            break
+        except Exception:
+            pass
+    vs.exposure = 0.5
+else:
+    vs.view_transform = 'Standard'
+    try:
+        vs.look = 'Medium High Contrast'
+    except Exception:
+        pass
+    vs.exposure = -0.2
 escena.render.image_settings.file_format = 'PNG'
 escena.render.image_settings.color_mode = 'RGB'
 
-# resplandor (bloom) en composición
+# composición: resplandor suave y viñeta
 escena.use_nodes = True
 ct = escena.node_tree
 ct.nodes.clear()
@@ -1019,12 +1069,28 @@ rl = ct.nodes.new('CompositorNodeRLayers')
 gl = ct.nodes.new('CompositorNodeGlare')
 gl.glare_type = 'FOG_GLOW'
 gl.quality = 'HIGH'
-gl.threshold = 2.4
-gl.size = 7
-gl.mix = -0.4
-out = ct.nodes.new('CompositorNodeComposite')
+gl.threshold = 2.2
+gl.size = 8
+gl.mix = -0.7
 ct.links.new(rl.outputs['Image'], gl.inputs['Image'])
-ct.links.new(gl.outputs['Image'], out.inputs['Image'])
+el = ct.nodes.new('CompositorNodeEllipseMask')
+el.width, el.height = 0.92, 0.9
+bl = ct.nodes.new('CompositorNodeBlur')
+bl.use_relative = True
+bl.factor_x = bl.factor_y = 22
+bl.filter_type = 'FAST_GAUSS'
+ct.links.new(el.outputs[0], bl.inputs['Image'])
+vr = ct.nodes.new('CompositorNodeMapRange')  # la viñeta oscurece como mucho un 45 % en las esquinas
+vr.inputs['To Min'].default_value = 0.55
+vr.inputs['To Max'].default_value = 1.0
+ct.links.new(bl.outputs[0], vr.inputs['Value'])
+vm = ct.nodes.new('CompositorNodeMixRGB')
+vm.blend_type = 'MULTIPLY'
+vm.inputs['Fac'].default_value = 1.0
+ct.links.new(gl.outputs['Image'], vm.inputs[1])
+ct.links.new(vr.outputs[0], vm.inputs[2])
+out = ct.nodes.new('CompositorNodeComposite')
+ct.links.new(vm.outputs['Image'], out.inputs['Image'])
 
 # ───────────────────────── animación de las tomas ─────────────────────────
 # Cada plano es una toma con su propio ángulo y recorrido de cámara, su acción y la cinta fluyendo.
@@ -1150,8 +1216,8 @@ def hornea(plano, N):
             k = rebote(_c(e['iconos'] * 10.5 - orden), 1.6) if e['iconos'] > 0 else 0.0
             ob.scale = (max(k, 0.0001),) * 3
             ob.keyframe_insert('scale', frame=f)
-        _clave(_fuerza(M_PISTA), 0.25 + 3.4 * e['placa'], f)
-        _clave(_fuerza(M_PISTA2), 0.25 + 3.0 * e['placa'], f)
+        _clave(_fuerza(M_PISTA), 0.2 + 2.3 * e['placa'], f)
+        _clave(_fuerza(M_PISTA2), 0.2 + 2.0 * e['placa'], f)
         _clave(_fuerza(M_NUCLEO), 0.4 + 9.0 * e['placa'], f)
         eb = e['bateria']
         for k, m in enumerate(M_CELDAS):  # las celdas se encienden de abajo arriba

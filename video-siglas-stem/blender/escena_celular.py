@@ -606,9 +606,10 @@ def mat_cinta(nombre, fuerza=1.0, opacidad=1.0):
     return m
 
 
-def cinta_malla(nombre, puntos, mat, cerrada=False, grosor=0.13, K=48):
-    """puntos: lista de (centro, dirección_del_ancho, ancho). Construye una cinta con VOLUMEN: sección redondeada
-    (como un bisel suave), para que los cantos atrapen la luz. UV: u a lo largo, v a lo ancho."""
+def cinta_malla(nombre, puntos, mat, cerrada=False, grosor=0.085, grosor_sup=0.03, K=48):
+    """puntos: lista de (centro, dirección_del_ancho, ancho). Construye una cinta con VOLUMEN: lámina de vidrio de
+    sección redondeada que se afina hacia el borde superior (canto fino arriba, labio más lleno abajo), sin filos.
+    UV: u a lo largo, v a lo ancho."""
     bm = bmesh.new()
     n = len(puntos)
     anillos = []
@@ -621,10 +622,17 @@ def cinta_malla(nombre, puntos, mat, cerrada=False, grosor=0.13, K=48):
             a = math.tau * k / K
             ca, sa = math.cos(a), math.sin(a)
             # sección tipo «píldora»: caras suavemente abombadas y cantos de radio completo (sin filos)
-            r = grosor / 2
-            medio = max(w / 2 - r, 0.0)
-            px = (medio * (1 if ca >= 0 else -1) if abs(ca) > 1e-6 else 0.0) + r * ca
-            py = r * sa * (1.0 + 0.0 * ca)
+            r_inf, r_sup = grosor / 2, grosor_sup / 2
+            if ca > 1e-6:
+                r = r_sup
+                px = max(w / 2 - r, 0.0) + r * ca
+            elif ca < -1e-6:
+                r = r_inf
+                px = -max(w / 2 - r, 0.0) + r * ca
+            else:
+                r = (r_inf + r_sup) / 2
+                px = 0.0
+            py = r * sa
             # la cara ancha se abomba un poco hacia el centro
             py *= 1.0 + 0.22 * (1 - min(1.0, abs(px) / (w / 2)) ** 2) if abs(sa) > 0.2 else 1.0
             v = bm.verts.new(c + d * px + nrm * py)

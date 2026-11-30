@@ -59,6 +59,36 @@ Si Remotion no puede descargar su Chrome, se le pasa uno local con
 El audio se une con ffmpeg, no con Remotion, así que no hay el retraso de ~42,7 ms del AAC que menciona el brief.
 Se comprobó comparando la pista del MP4 con la mezcla WAV: 0 ms de desfase.
 
+## Serie «¿Cuál de las cuatro?» · episodio «El celular» (CGI en Blender)
+
+Las tomas 3D del episodio se generan con un solo script, `blender/escena_celular.py`, que construye toda la
+escena (celular despiezable, cinta de vidrio, bloque, luces) y la anima. No hay archivos `.blend` que mantener.
+
+| Plano | Tiempo | Qué pasa |
+|---|---|---|
+| `gancho` | 0–1,5 s | El celular cae girando sobre el bloque |
+| `cuenta` | 1,5–3 s | Órbita en picado; el anillo de cuenta atrás se vacía |
+| `s` | 3–5 s | El celular se abre de golpe y se enciende la batería |
+| `t` | 5–7 s | Contrapicado; la pantalla se enciende y aparecen las apps |
+| `e` | 7–9 s | Despiece en abanico; las pistas de la placa se dibujan |
+| `m` | 9–11 s | Macro de la cámara trasera; la malla sale de la lente |
+| `cuatro` | 11–17,5 s | Todo encendido, el celular se cierra y la cámara se abre para Camila y Elías |
+
+```bash
+# fotograma fijo de un plano (acabado final)
+blender -b -P blender/escena_celular.py -- --plano e --formato 16x9 --muestras 768 --gpu --salida out/blender/e.png
+# un fotograma suelto de la toma animada
+blender -b -P blender/escena_celular.py -- --plano s --cuadro 20 --muestras 32 --escala 40 --salida out/blender/s_20.png
+# previsualización de una toma (15 fps, media resolución)
+blender -b -P blender/escena_celular.py -- --plano s --anim --video --paso 2 --muestras 64 --escala 50 --gpu --salida out/blender/s.mp4
+# toma final como secuencia PNG (30 fps): out/blender/anim/s_0000.png …
+blender -b -P blender/escena_celular.py -- --plano s --anim --muestras 512 --gpu --salida out/blender/anim/
+```
+
+`--formato 9x16` usa las mismas tomas con la cámara más lejos. Los recorridos de cámara y la acción de cada plano
+están en la función `estado()`; las duraciones, en `DUR`. Texto, botones S·T·E·M, cierre y audio van en Remotion;
+Camila y Elías se montan al final. Las pruebas de acabado están en `entregables/serie-cual/lookdev/`.
+
 ## Cambios habituales
 
 - **Llega la línea gráfica del cliente:** colores en `src/marca.ts` y tipografías en `src/fonts.ts`.

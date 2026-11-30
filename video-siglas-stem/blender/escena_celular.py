@@ -193,7 +193,7 @@ def vacio(nombre, pos=(0, 0, 0), padre=None, rot=(0, 0, 0)):
 # ───────────────────────── planos ─────────────────────────
 # abre: 0 celular cerrado · 1 despiezado en abanico.  Encendidos de 0 a 1: placa, bateria, pantalla, malla.
 PLANOS = {
-    'gancho': dict(abre=0, giro=-28, incl=10, alto=0.75, placa=0, bateria=0, pantalla=0.2, malla=0, anillo=0),
+    'gancho': dict(abre=0, giro=-28, incl=10, alto=0.5, placa=0, bateria=0, pantalla=0.2, malla=0, anillo=0),
     'cuenta': dict(abre=0, giro=22, incl=4, alto=0.42, placa=0, bateria=0, pantalla=0.2, malla=0, anillo=1),
     's': dict(abre=1, giro=-50, incl=7, alto=0.42, placa=0.12, bateria=1, pantalla=0, malla=0, anillo=0),
     't': dict(abre=0, giro=-26, incl=6, alto=0.42, placa=0, bateria=0, pantalla=1, malla=0, anillo=0),

@@ -141,11 +141,11 @@ def placa_redonda(nombre, w, d, h, radio, mat, bisel=0.006, seg=20, padre=None, 
     return ob
 
 
-def resta(ob, cortador):
+def resta(ob, cortador, solver='EXACT'):
     bo = ob.modifiers.new('resta', 'BOOLEAN')
     bo.object = cortador
     bo.operation = 'DIFFERENCE'
-    bo.solver = 'EXACT'
+    bo.solver = solver
     ob.modifiers.move(len(ob.modifiers) - 1, 0)
     cortador.hide_render = True
     cortador.hide_viewport = True
@@ -240,23 +240,135 @@ aro = placa_redonda('aro_frente', W, D * 0.62, H, RADIO, M_MARCO, bisel=0.013, p
 corte = placa_redonda('corte_frente', W - 0.07, D * 2, H - 0.07, RADIO - 0.03, M_MARCO, bisel=0, padre=frente)
 resta(aro, corte)
 placa_redonda('muesca', 0.2, D * 0.3, 0.05, 0.022, M_NEGRO, bisel=0.003, seg=8, padre=frente, pos=(0, -D * 0.12, H / 2 - 0.058))
-PANT, ICONOS, M_UI = [], [], None
+PANT, ICONOS, GLIFOS, M_UI = [], [], [], None
 if ANIM or ab < 0.5:
     # pantalla (solo con el celular cerrado)
     PANT.append(placa_redonda('cristal', W - 0.06, 0.012, H - 0.06, RADIO - 0.026, M_NEGRO, bisel=0.003, padre=frente, pos=(0, -D * 0.2, 0)))
-    brillo = 0.03 + 1.6 * E['pantalla']
-    M_UI = emisor('ui_fondo', srgb('#17348A'), brillo)
+    brillo = 0.03 + 1.5 * E['pantalla']
+    # fondo de pantalla: degradado azul bajo un cristal brillante (refleja el estudio)
+    M_UI = bpy.data.materials.new('ui_fondo')
+    M_UI.use_nodes = True
+    _nt = M_UI.node_tree
+    _nt.nodes.clear()
+    _tc = _nt.nodes.new('ShaderNodeTexCoord')
+    _sp = _nt.nodes.new('ShaderNodeSeparateXYZ')
+    _nt.links.new(_tc.outputs['Object'], _sp.inputs[0])
+    _mr = _nt.nodes.new('ShaderNodeMapRange')  # altura del panel → 0…1
+    _mr.inputs['From Min'].default_value = -(H - 0.085) / 2
+    _mr.inputs['From Max'].default_value = (H - 0.085) / 2
+    _nt.links.new(_sp.outputs['Z'], _mr.inputs['Value'])
+    _rp = _nt.nodes.new('ShaderNodeValToRGB')
+    _rp.color_ramp.elements[0].position = 0.0
+    _rp.color_ramp.elements[0].color = srgb('#0C1F66')
+    _rp.color_ramp.elements[1].position = 1.0
+    _rp.color_ramp.elements[1].color = srgb('#6FA8F5')
+    _e = _rp.color_ramp.elements.new(0.55)
+    _e.color = srgb('#2452C4')
+    _nt.links.new(_mr.outputs['Result'], _rp.inputs['Fac'])
+    _em = _nt.nodes.new('ShaderNodeEmission')
+    _em.inputs['Strength'].default_value = brillo
+    _nt.links.new(_rp.outputs['Color'], _em.inputs['Color'])
+    _gl = _nt.nodes.new('ShaderNodeBsdfGlossy')
+    _gl.inputs['Roughness'].default_value = 0.06
+    _fr = _nt.nodes.new('ShaderNodeFresnel')
+    _fr.inputs['IOR'].default_value = 1.5
+    _mx = _nt.nodes.new('ShaderNodeMixShader')
+    _nt.links.new(_fr.outputs[0], _mx.inputs['Fac'])
+    _nt.links.new(_em.outputs[0], _mx.inputs[1])
+    _nt.links.new(_gl.outputs[0], _mx.inputs[2])
+    _o = _nt.nodes.new('ShaderNodeOutputMaterial')
+    _nt.links.new(_mx.outputs[0], _o.inputs[0])
     PANT.append(placa_redonda('panel', W - 0.085, 0.002, H - 0.085, RADIO - 0.036, M_UI, bisel=0, padre=frente, pos=(0, -D * 0.2 - 0.0072, 0)))
     if (ANIM and A.plano in ('t', 'cuatro')) or (not ANIM and E['pantalla'] > 0.5):
-        colores = [BLANCO, CIAN, ROJO, srgb('#3D6BFF'), srgb('#A9C1FF')]
-        cols, filas = 4, 6
+        # Apps como piezas 3D de vidrio luminoso que flotan sobre la pantalla (mismo lenguaje que la cinta y el
+        # bloque): cantos biselados, brillo propio con degradado y un símbolo en relieve. Genéricas, sin marcas.
+        _mats = {}
+
+        def mat_tecla(color):
+            if color not in _mats:
+                m = material(f'tecla_{len(_mats)}', color, rug=0.1, barniz=1.0, emision=color, fuerza=1.15)
+                nt = m.node_tree
+                pr = nt.nodes['Principled BSDF']
+                tc = nt.nodes.new('ShaderNodeTexCoord')
+                sp = nt.nodes.new('ShaderNodeSeparateXYZ')
+                nt.links.new(tc.outputs['Generated'], sp.inputs[0])
+                dg = nt.nodes.new('ShaderNodeMath')  # degradado en diagonal: abajo-izquierda → arriba-derecha
+                dg.operation = 'MULTIPLY_ADD'
+                dg.inputs[1].default_value = 0.72
+                nt.links.new(sp.outputs['Z'], dg.inputs[0])
+                dx = nt.nodes.new('ShaderNodeMath')
+                dx.operation = 'MULTIPLY'
+                dx.inputs[1].default_value = 0.28
+                nt.links.new(sp.outputs['X'], dx.inputs[0])
+                nt.links.new(dx.outputs[0], dg.inputs[2])
+                rp = nt.nodes.new('ShaderNodeValToRGB')
+                rp.color_ramp.interpolation = 'EASE'
+                rp.color_ramp.elements[0].position = 0.0
+                rp.color_ramp.elements[0].color = (color[0] * 0.32, color[1] * 0.32, color[2] * 0.5, 1)
+                rp.color_ramp.elements[1].position = 1.0
+                rp.color_ramp.elements[1].color = (color[0] * 0.4 + 0.6, color[1] * 0.4 + 0.6, color[2] * 0.4 + 0.6, 1)
+                e = rp.color_ramp.elements.new(0.52)
+                e.color = color
+                nt.links.new(dg.outputs[0], rp.inputs['Fac'])
+                nt.links.new(rp.outputs['Color'], pr.inputs['Base Color'])
+                for n in ('Emission Color', 'Emission'):
+                    if n in pr.inputs:
+                        nt.links.new(rp.outputs['Color'], pr.inputs[n])
+                        break
+                _mats[color] = m
+            return _mats[color]
+
+        M_GLIFO = emisor('glifo', (1, 1, 1, 1), 3.2)
+        AZUL = srgb('#3D6BFF')
+        LILA = srgb('#B9CBFF')
+        PROF = srgb('#12277A')
+        cols = 4
         paso = (W - 0.17) / cols
-        for f in range(filas):
-            for c in range(cols):
-                x = -(W - 0.17) / 2 + paso * (c + 0.5)
-                z = (H - 0.62) / 2 - paso * 1.12 * f - 0.1
-                ICONOS.append((f + 1 + c * 0.2, placa_redonda(f'icono_{f}_{c}', paso * 0.68, 0.002, paso * 0.68, paso * 0.17, emisor(f'ui_{f}_{c}', colores[(f * 3 + c * 2) % 5], 3.0), bisel=0, seg=8, padre=frente, pos=(x, -D * 0.2 - 0.0088, z))))
-        ICONOS.append((0, placa_redonda('tarjeta', W - 0.17, 0.002, 0.2, 0.04, emisor('ui_tarjeta', srgb('#DCE6FF'), 2.4), bisel=0, seg=8, padre=frente, pos=(0, -D * 0.2 - 0.0088, H / 2 - 0.2))))
+        GR = 0.034  # grosor de las piezas
+        y_app = -D * 0.2 - 0.008 - GR / 2 - 0.006  # flotan un poco por delante del cristal
+        z_top = H / 2 - 0.2
+
+        def tecla(nombre, c0, f0, nc, nf, color, glifo, orden):
+            """Pieza de nc×nf celdas con su esquina superior izquierda en la celda (c0, f0)."""
+            w, h = paso * nc - paso * 0.3, paso * nf - paso * 0.3
+            x = -(W - 0.17) / 2 + paso * (c0 + nc / 2)
+            z = z_top - paso * (f0 + nf / 2)
+            ob = placa_redonda(nombre, w, GR, h, min(w, h) * 0.27, mat_tecla(color), bisel=0.011, seg=10, padre=frente, pos=(x, y_app, z))
+            ICONOS.append((orden, ob))
+            yg = -GR / 2 - 0.0015
+            if glifo == 'disco':
+                GLIFOS.append(cilindro(nombre + '_g', min(w, h) * 0.2, 0.004, M_GLIFO, pos=(0, yg, 0), rot=(math.pi / 2, 0, 0), padre=ob, verts=32))
+            elif glifo == 'barras':
+                for k, lw in enumerate((0.62, 0.44, 0.54)):
+                    GLIFOS.append(placa_redonda(f'{nombre}_g{k}', w * lw, 0.004, h * 0.085, h * 0.04, M_GLIFO, bisel=0, seg=4, padre=ob, pos=(-w * (0.62 - lw) / 2 - w * 0.02, yg, h * (0.2 - 0.2 * k))))
+            elif glifo == 'onda':
+                for k in range(5):
+                    hh = h * (0.18, 0.4, 0.26, 0.5, 0.32)[k]
+                    GLIFOS.append(placa_redonda(f'{nombre}_g{k}', w * 0.09, 0.004, hh, w * 0.04, M_GLIFO, bisel=0, seg=4, padre=ob, pos=(w * (-0.3 + 0.15 * k), yg, -h * 0.26 + hh / 2)))
+            elif glifo == 'aro':
+                GLIFOS.append(tubo(nombre + '_g', [(min(w, h) * 0.2 * math.cos(a * math.tau / 40), yg, min(w, h) * 0.2 * math.sin(a * math.tau / 40)) for a in range(41)], min(w, h) * 0.035, M_GLIFO, padre=ob, res=2))
+            return ob
+
+        GLIFOS = []
+        # fila 0–1: cuatro apps pequeñas a la izquierda, un widget grande a la derecha
+        for k, (c, f, col_, g) in enumerate([(0, 0, CIAN, 'disco'), (1, 0, AZUL, 'aro'), (0, 1, LILA, None), (1, 1, CIAN, 'aro')]):
+            tecla(f'app_a{k}', c, f, 1, 1, col_, g, f)
+        tecla('widget_a', 2, 0, 2, 2, ROJO, 'barras', 0.5)
+        # filas 2–3: apps sueltas
+        for k, (c, f, col_, g) in enumerate([(0, 2, AZUL, 'disco'), (1, 2, LILA, 'aro'), (2, 2, CIAN, None), (3, 2, AZUL, 'disco'),
+                                              (0, 3, CIAN, 'aro'), (1, 3, ROJO, 'disco'), (2, 3, LILA, 'aro'), (3, 3, CIAN, None)]):
+            tecla(f'app_b{k}', c, f, 1, 1, col_, g, f + c * 0.15)
+        # filas 4–5: widget grande a la izquierda, cuatro apps a la derecha
+        tecla('widget_b', 0, 4, 2, 2, AZUL, 'onda', 4.5)
+        for k, (c, f, col_, g) in enumerate([(2, 4, LILA, 'disco'), (3, 4, ROJO, 'aro'), (2, 5, CIAN, 'aro'), (3, 5, AZUL, None)]):
+            tecla(f'app_c{k}', c, f, 1, 1, col_, g, f + c * 0.15)
+        # fila 6: widget ancho
+        tecla('widget_c', 0, 6, 4, 1, PROF, 'barras', 6)
+        # barra inferior (dock) de vidrio con cuatro apps
+        dock = placa_redonda('dock', W - 0.15, 0.008, paso * 1.05, 0.05, material('dock', srgb('#9FC0FF'), rug=0.16, trans=0.85, ior=1.3, emision=srgb('#6FA6F0'), fuerza=0.25), bisel=0.003, seg=8, padre=frente, pos=(0, y_app + GR / 2 + 0.002, z_top - paso * 7.75))
+        ICONOS.append((7.2, dock))
+        for k, (col_, g) in enumerate([(CIAN, 'disco'), (LILA, 'aro'), (ROJO, 'disco'), (AZUL, 'aro')]):
+            tecla(f'app_d{k}', k, 7.25, 1, 1, col_, g, 7.4 + k * 0.15)
 
 # 2 · placa de circuitos (capa central)
 pcb = vacio('pcb', padre=cel, pos=(0, 0, 0))
@@ -407,11 +519,11 @@ placa_redonda('boton_i1', 0.014, 0.03, 0.11, 0.004, M_MARCO, bisel=0.003, seg=4,
 placa_redonda('boton_i2', 0.014, 0.03, 0.11, 0.004, M_MARCO, bisel=0.003, seg=4, padre=tapa, pos=(-W / 2 - 0.004, 0, H * 0.1))
 M_CELDAS, CHISPAS, interior = [], [], None
 _antes = {o.name for o in bpy.data.objects if o.parent == tapa}
-if ANIM or ab > 0.5:
+if True:  # el interior existe siempre: cerrado queda dentro del cuerpo, aplanado
     M_INT = material('interior', srgb('#0B1730'), metal=0.7, rug=0.42)
     M_ACERO = material('acero', srgb('#B9C6DC'), metal=1.0, rug=0.28)
     hueco = placa_redonda('hueco_tapa', W - 0.05, D * 0.5, H - 0.05, RADIO - 0.022, M_INT, bisel=0, padre=tapa, pos=(0, -D * 0.2, 0))
-    resta(cuerpo, hueco)
+    resta(cuerpo, hueco, solver='FAST')  # con EXACT el vaciado no se aplicaba y la cara tapaba la pantalla
     yi = D * 0.05  # fondo de la bandeja
     placa_redonda('fondo_tapa', W - 0.052, 0.006, H - 0.052, RADIO - 0.024, M_INT, bisel=0, padre=tapa, pos=(0, yi + 0.003, 0))
     # batería con celdas (se encienden en el plano S)
@@ -448,10 +560,10 @@ if ANIM or ab > 0.5:
     placa_redonda('placa_sup', 0.26, 0.012, 0.3, 0.02, M_PLACA, bisel=0.002, seg=4, padre=tapa, pos=(0.17, yi - 0.006, H / 2 - 0.22))
     for k in range(5):
         placa_redonda(f'chip_sup_{k}', 0.07, 0.012, 0.045, 0.004, M_CHIP, bisel=0.001, seg=2, padre=tapa, pos=(0.12 + 0.1 * (k % 2), yi - 0.018, H / 2 - 0.12 - 0.06 * k * 0.8))
-if ANIM or ab > 0.5:
+if True:
     interior = vacio('interior', padre=tapa)
     for _o in list(bpy.data.objects):
-        if _o.parent == tapa and _o.name not in _antes and _o is not interior:
+        if _o.parent == tapa and _o.name not in _antes and _o is not interior and not _o.name.startswith('hueco_tapa'):
             _o.parent = interior
 placa_redonda('lomo', W - 0.03, 0.006, H - 0.03, RADIO - 0.014, M_TAPA, bisel=0.002, padre=tapa, pos=(0, D * 0.31, 0))
 ix, iz = -W / 2 + 0.225, H / 2 - 0.235
@@ -506,6 +618,9 @@ CENTRO = Vector((0.55, 0, LOSA_Z + E['alto'] + H / 2))
 raiz.location = CENTRO
 raiz.scale = (1.22, 1.22, 1.22)
 raiz.rotation_euler = (math.radians(-4), math.radians(E['incl']), math.radians(E['giro']))
+if ab < 0.5:
+    pcb.scale = (1, 0.2, 1)
+    interior.scale = (1, 0.2, 1)
 
 # ───────────────────────── bloque de vidrio esmerilado ─────────────────────────
 M_LOSA = material('losa', srgb('#CFE3FF'), rug=0.22, trans=0.93, ior=1.25, emision=srgb('#6FA6F0'), fuerza=0.1)
@@ -950,7 +1065,7 @@ def estado(plano, f, N):
     if plano == 'gancho':  # el celular cae girando sobre el bloque; contrapicado que se acerca
         k = rebote(rampa(f, 0, 20))
         e.update(alto=mezcla(3.6, 0.5, k), giro=mezcla(-215, -28, fuera(rampa(f, 0, 24))) + 10 * t, incl=mezcla(42, 10, fuera(rampa(f, 0, 22))),
-                 pantalla=0.2, losa=0.1 + 2.6 * math.exp(-((f - 17) / 5.0) ** 2), lente=52, shift_x=-0.05,
+                 pantalla=0.2, losa=0.1 + 0.9 * math.exp(-((f - 17) / 5.0) ** 2), lente=52, shift_x=-0.05,
                  cam=mezcla((2.1, -7.9, 0.85), (1.45, -6.7, 1.05), suave(t)), mira=(0.5, 0, 1.45))
     elif plano == 'cuenta':  # picado suave en órbita; el anillo se vacía
         ang = math.radians(mezcla(-9, 10, suave(t)))
@@ -973,7 +1088,7 @@ def estado(plano, f, N):
         cierra = suave(rampa(f, 58, 84))
         e.update(abre=1 - cierra, giro=mezcla(mezcla(-50, -44, rampa(f, 0, 58)), -10, cierra) + 6 * rampa(f, 84, N - 1), incl=mezcla(7, 2, cierra),
                  placa=1 - cierra, bateria=1 - suave(rampa(f, 54, 72)), pantalla=suave(rampa(f, 84, 94)), iconos=rampa(f, 88, 112),
-                 losa=0.1 + 2.2 * math.exp(-((f - 86) / 6.0) ** 2))
+                 losa=0.1 + 0.8 * math.exp(-((f - 86) / 6.0) ** 2))
         aleja = suave(rampa(f, 58, 150))
         if A.formato == '16x9':
             e.update(cam=mezcla(mezcla((-0.8, -7.9, 2.05), (-0.3, -7.6, 2.0), rampa(f, 0, 58)), (2.6, -11.2, 1.9), aleja), mira=mezcla((0.5, 0, 1.22), (2.1, 0, 1.3), aleja),
@@ -1022,13 +1137,13 @@ def hornea(plano, N):
         if interior:
             interior.scale = (1, plano_y, 1)
             interior.keyframe_insert('scale', frame=f)
-        for ob in PANT + [o for _, o in ICONOS]:
+        for ob in PANT + [o for _, o in ICONOS] + GLIFOS:
             ob.hide_render = ab > 0.015
             ob.keyframe_insert('hide_render', frame=f)
         if M_UI:
-            _clave(_fuerza(M_UI), 0.03 + 1.6 * e['pantalla'], f)
+            _clave(_fuerza(M_UI), 0.03 + 1.5 * e['pantalla'], f)
         for orden, ob in ICONOS:
-            k = rebote(_c(e['iconos'] * 9 - orden), 1.6) if e['iconos'] > 0 else 0.0
+            k = rebote(_c(e['iconos'] * 10.5 - orden), 1.6) if e['iconos'] > 0 else 0.0
             ob.scale = (max(k, 0.0001),) * 3
             ob.keyframe_insert('scale', frame=f)
         _clave(_fuerza(M_PISTA), 0.25 + 3.4 * e['placa'], f)

@@ -211,6 +211,8 @@ PLANOS = {
     'e': dict(abre=1, giro=-50, incl=7, alto=0.42, placa=1, bateria=0.1, pantalla=0, malla=0, anillo=0),
     'm': dict(abre=0, giro=152, incl=6, alto=0.42, placa=0, bateria=0, pantalla=0, malla=1, anillo=0),
     'cuatro': dict(abre=1, giro=-50, incl=7, alto=0.42, placa=1, bateria=1, pantalla=0, malla=0, anillo=0),
+    # toma continua (plano secuencia) de todo el episodio: solo tiene sentido animada (--anim / --cuadro)
+    'toma': dict(abre=0, giro=0, incl=0, alto=0.42, placa=0, bateria=0, pantalla=0, malla=1, anillo=1),
 }
 E = PLANOS[A.plano]
 
@@ -287,7 +289,7 @@ if ANIM or ab < 0.5:
     _o = _nt.nodes.new('ShaderNodeOutputMaterial')
     _nt.links.new(_mx.outputs[0], _o.inputs[0])
     PANT.append(placa_redonda('panel', W - 0.085, 0.002, H - 0.085, RADIO - 0.036, M_UI, bisel=0, padre=frente, pos=(0, -D * 0.2 - 0.0072, 0)))
-    if (ANIM and A.plano in ('t', 'cuatro')) or (not ANIM and E['pantalla'] > 0.5):
+    if (ANIM and A.plano in ('t', 'cuatro', 'toma')) or (not ANIM and E['pantalla'] > 0.5):
         # Apps como piezas 3D de vidrio luminoso que flotan sobre la pantalla (mismo lenguaje que la cinta y el
         # bloque): cantos biselados, brillo propio con degradado y un símbolo en relieve. Genéricas, sin marcas.
         _mats = {}
@@ -545,7 +547,7 @@ if True:  # el interior existe siempre: cerrado queda dentro del cuerpo, aplanad
         z = bz - ac / 2 + ac * (k + 0.5) / n
         M_CELDAS.append(emisor(f'energia_{k}', srgb('#39C8FF') if k < 4 else srgb('#3D6BFF'), 5.0 * eb if eb > 0.5 else 0.02))
         placa_redonda(f'celda_{k}', bw - 0.09, 0.003, ac / n - 0.03, 0.02, M_CELDAS[-1], bisel=0, seg=6, padre=tapa, pos=(0.02, yi - 0.0315, z))
-    if eb > 0.5 or (ANIM and A.plano in ('s', 'cuatro')):
+    if eb > 0.5 or (ANIM and A.plano in ('s', 'cuatro', 'toma')):
         M_CH = emisor('chispa', CIAN, 26.0)
         for k in range(60):
             bpy.ops.mesh.primitive_uv_sphere_add(radius=random.uniform(0.004, 0.01), segments=10, ring_count=6, location=(0.02 + random.uniform(-0.25, 0.25), yi - 0.05 - random.uniform(0, 0.3), bz + random.uniform(-0.4, 0.7)))
@@ -569,9 +571,12 @@ if True:  # el interior existe siempre: cerrado queda dentro del cuerpo, aplanad
     for k in range(5):
         placa_redonda(f'chip_sup_{k}', 0.07, 0.012, 0.045, 0.004, M_CHIP, bisel=0.001, seg=2, padre=tapa, pos=(0.12 + 0.1 * (k % 2), yi - 0.018, H / 2 - 0.12 - 0.06 * k * 0.8))
 if True:
-    interior = vacio('interior', padre=tapa)
+    # Batería, bobina y módulos cuelgan de la capa central, por su cara trasera (espejo en Y): al separar la
+    # tapa se ven desde atrás, como en el cuadro S del storyboard. Cerrado, el conjunto se aplana.
+    interior = vacio('interior', padre=pcb, pos=(0, 0.012, 0))
+    interior.scale = (1, -1, 1)
     for _o in list(bpy.data.objects):
-        if _o.parent == tapa and _o.name not in _antes and _o is not interior and not _o.name.startswith('hueco_tapa'):
+        if _o.parent == tapa and _o.name not in _antes and _o is not interior and not _o.name.startswith(('hueco_tapa', 'fondo_tapa')):
             _o.parent = interior
 placa_redonda('lomo', W - 0.03, 0.006, H - 0.03, RADIO - 0.014, M_TAPA, bisel=0.002, padre=tapa, pos=(0, D * 0.31, 0))
 ix, iz = -W / 2 + 0.225, H / 2 - 0.235
@@ -628,12 +633,16 @@ raiz.scale = (1.22, 1.22, 1.22)
 raiz.rotation_euler = (math.radians(-4), math.radians(E['incl']), math.radians(E['giro']))
 if ab < 0.5:
     pcb.scale = (1, 0.2, 1)
-    interior.scale = (1, 0.2, 1)
+    interior.scale = (1, -0.2, 1)
 
 # ───────────────────────── bloque de vidrio esmerilado ─────────────────────────
-M_LOSA = material('losa', srgb('#CFE3FF'), rug=0.18, trans=0.93, ior=1.3, emision=srgb('#4F8FF0'), fuerza=0.22)
-losa = placa_redonda('losa', 2.5, 1.7, LOSA_Z, 0.16, M_LOSA, bisel=0.05, seg=24, pos=(0.7, 0.2, LOSA_Z / 2), eje='Z')
-losa.rotation_euler = (0, 0, math.radians(-9))
+M_LOSA = material('losa', srgb('#CFE3FF'), rug=0.16, trans=0.93, ior=1.3, emision=srgb('#4F8FF0'), fuerza=0.22)
+# pedestal redondo, como en el storyboard, con aros de luz en la cara superior (laten cuando aterriza el celular)
+losa = cilindro('losa', 1.3, LOSA_Z, M_LOSA, pos=(CENTRO.x, 0, LOSA_Z / 2), verts=128, bisel=0.035)
+M_ONDA = emisor('onda_pedestal', CIAN, 0.6)
+ONDAS = []
+for _k, _r in enumerate((0.35, 0.62, 0.9, 1.14)):
+    ONDAS.append(tubo(f'onda_{_k}', [(CENTRO.x + _r * math.cos(a * math.tau / 96), _r * math.sin(a * math.tau / 96), LOSA_Z + 0.004) for a in range(97)], 0.006, M_ONDA, res=2))
 
 # anillo de cuenta atrás
 ANILLOS = []
@@ -641,7 +650,7 @@ if E['anillo']:
     Rr = 0.86
 
     def arco(a0, a1, pasos=140):
-        return [(CENTRO.x - Rr * math.sin(a0 + (a1 - a0) * k / pasos), CENTRO.y - Rr * math.cos(a0 + (a1 - a0) * k / pasos), LOSA_Z + 0.36) for k in range(pasos + 1)]
+        return [(CENTRO.x - Rr * math.sin(a0 + (a1 - a0) * k / pasos), CENTRO.y - Rr * math.cos(a0 + (a1 - a0) * k / pasos), LOSA_Z + 0.3) for k in range(pasos + 1)]
     ANILLOS.append(tubo('anillo_b', arco(0, math.tau * 0.74), 0.016, emisor('anillo_b', BLANCO, 12.0), res=4))
     ANILLOS.append(tubo('anillo_r', arco(math.tau * 0.76, math.tau * 0.995), 0.016, emisor('anillo_r', ROJO, 14.0), res=4))
 
@@ -859,18 +868,34 @@ def aro_cinta(nombre, centro, R, ancho, incl, mat, onda=0.12, lobulos=3, vuelco=
     return ob
 
 
-ZC = LOSA_Z + E['alto'] + H / 2
-aro_cinta('cinta_aro', (CENTRO.x, 0, ZC + 0.0), 3.2, 0.55, 17, M_CINTA)
-aro_cinta('cinta_aro2', (CENTRO.x, 0, ZC + 0.12), 3.9, 0.3, 12, M_CINTA, onda=0.2, lobulos=4, vuelco=30, vuelco_var=30, grosor=0.09, grosor_sup=0.05)
-aro_cinta('cinta_fondo', (CENTRO.x, 0, ZC + 0.6), 12.0, 1.5, 4, M_CINTA_F, onda=0.5, lobulos=5, vuelco=8, vuelco_var=22, n=480, grosor=0.16, grosor_sup=0.08)
+# Aro (el del plano E aprobado): detrás y a la izquierda del celular; gira sobre su eje para que la banda fluya.
+aro_cinta('cinta_aro', (-0.35, 2.25, 1.32), 1.5, 0.72, 27, M_CINTA, onda=0.07, lobulos=3, vuelco=16, vuelco_var=7, n=260)
+# Bandas largas que cruzan toda la escena por detrás, como en los cuadros 1, 2, 3 y 6 del storyboard. Son más
+# largas que el encuadre y se deslizan a lo largo: sus ondas y torsiones viajan, así que la banda fluye.
+BANDAS = []
+for _nombre, _y0, _z0, _fase, _ancho, _amp in [('banda_media', 3.1, 1.75, 0.3, 0.5, 0.42), ('banda_baja', 2.3, 0.95, 2.1, 0.62, 0.3)]:
+    _pts = []
+    for _i in range(520):
+        _x = -22 + 52 * _i / 519
+        _c = Vector((_x, _y0 + 0.55 * math.sin(_x * 0.5 + _fase), _z0 + _amp * math.sin(_x * 0.62 + _fase * 1.7) + 0.12 * math.sin(_x * 1.9 + _fase)))
+        _g = math.radians(14 + 34 * math.sin(_x * 0.55 + _fase) + 12 * math.sin(_x * 1.3))
+        _pts.append((_c, Vector((0, math.sin(_g), math.cos(_g))), _ancho * (1 + 0.25 * math.sin(_x * 0.8 + _fase * 2))))
+    BANDAS.append(cinta_malla(_nombre, _pts, M_CINTA, uv_largo=26.0))
 
 
-def coloca_aros(acimut, f=0):
-    """Orienta la inclinación de los aros hacia la cámara (lado lejano alto, tramo cercano bajo) y los hace girar."""
-    for k, a in enumerate(AROS):
-        a['piv'].rotation_euler = (0, 0, acimut + (0.0, 0.35, 0.0)[k])
-        a['ob'].rotation_euler = (0, 0, f * (0.012, -0.016, 0.004)[k] + k * 1.7)
+def coloca_cintas(f=0, remolino=0.0):
+    """Hace fluir las cintas. remolino 0…1 lleva el aro a envolver al celular (cuadro 7 del storyboard)."""
+    a = AROS[0]
+    a['ob'].rotation_euler = (0, 0, f * 0.014)
+    a['piv'].location = Vector((-0.35, 2.25, 1.32)).lerp(Vector((CENTRO.x, 0.2, 1.05)), remolino)
+    a['piv'].scale = (1 + 0.55 * remolino,) * 3
+    a['piv'].rotation_euler = (0, 0, 0.5 * remolino + 0.12 * math.sin(f * 0.02))
+    a['inc'].rotation_euler = (math.radians(27 - 9 * remolino + 4 * math.sin(f * 0.017)), math.radians(3 * math.sin(f * 0.023)), 0)
+    for k, b in enumerate(BANDAS):
+        b.location = (((0.022, -0.017)[k]) * f + (0, 6)[k], 0, 0.06 * math.sin(f * 0.03 + k))
 
+
+coloca_cintas(0)
 
 # ───────────────────────── estudio: fondo, suelo y luces ─────────────────────────
 mundo = bpy.data.worlds.new('mundo')
@@ -1096,7 +1121,7 @@ ct.links.new(vm.outputs['Image'], out.inputs['Image'])
 # Cada plano es una toma con su propio ángulo y recorrido de cámara, su acción y la cinta fluyendo.
 # Se hornea un fotograma clave por fotograma (30 fps). Tiempos del episodio: gancho 0–1,5 s · cuenta 1,5–3 s ·
 # S 3–5 · T 5–7 · E 7–9 · M 9–11 · las cuatro + titular 11–17,5 s (el cierre va en Remotion).
-DUR = {'gancho': 45, 'cuenta': 45, 's': 60, 't': 60, 'e': 60, 'm': 60, 'cuatro': 195}
+DUR = {'gancho': 45, 'cuenta': 45, 's': 60, 't': 60, 'e': 60, 'm': 60, 'cuatro': 195, 'toma': 525}
 
 
 def _c(x):
@@ -1127,11 +1152,90 @@ def mezcla(a, b, t):
     return a + (b - a) * t
 
 
+def clave(f, pts, facil=None):
+    """Interpola una lista [(fotograma, valor), …] con entrada y salida suaves entre claves."""
+    facil = facil or suave
+    if f <= pts[0][0]:
+        return pts[0][1]
+    for (f0, v0), (f1, v1) in zip(pts, pts[1:]):
+        if f <= f1:
+            return mezcla(v0, v1, facil((f - f0) / (f1 - f0)))
+    return pts[-1][1]
+
+
+def spline(f, pts):
+    """Catmull-Rom por las claves [(fotograma, vector), …]: recorrido continuo, sin paradas ni cortes."""
+    k = 0
+    while k < len(pts) - 2 and f > pts[k + 1][0]:
+        k += 1
+    f0, f1 = pts[k][0], pts[k + 1][0]
+    t = _c((f - f0) / (f1 - f0))
+    t = t + 0.55 * (suave(t) - t)  # se demora un poco en cada clave y acelera entre ellas
+    p0 = Vector(pts[max(k - 1, 0)][1])
+    p1 = Vector(pts[k][1])
+    p2 = Vector(pts[k + 1][1])
+    p3 = Vector(pts[min(k + 2, len(pts) - 1)][1])
+    return 0.5 * ((2 * p1) + (p2 - p0) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (3 * p1 - p0 - 3 * p2 + p3) * t ** 3)
+
+
+# cámara de la toma continua: (fotograma, posición, punto de mira, focal)
+CAM_TOMA = [
+    (0, (1.4, -8.9, 1.0), (0.5, 0, 1.9), 50),      # gancho: contrapicado, el celular cae
+    (24, (1.2, -8.5, 1.15), (0.5, 0, 1.45), 52),
+    (45, (1.0, -8.3, 1.5), (0.55, 0, 1.4), 54),
+    (68, (0.5, -8.3, 2.5), (0.55, 0, 1.2), 54),    # cuenta atrás: sube para ver el anillo
+    (90, (0.2, -8.0, 2.3), (0.6, 0, 1.25), 56),
+    (125, (-0.3, -6.6, 1.75), (0.85, -0.1, 1.35), 60),  # S: entra hacia la batería
+    (150, (0.0, -6.9, 1.6), (0.8, -0.1, 1.35), 60),
+    (180, (1.5, -7.1, 1.1), (0.55, 0, 1.4), 58),   # T: contrapicado a la pantalla
+    (210, (1.2, -7.3, 1.2), (0.55, 0, 1.4), 58),
+    (240, (-0.8, -7.9, 2.05), (0.5, 0, 1.22), 62),  # E: el despiece aprobado
+    (270, (-0.5, -7.5, 1.95), (0.5, 0, 1.22), 62),
+    (305, (-0.7, -3.9, 1.4), (0.4, -0.3, 2.0), 58),  # M: macro de la cámara
+    (330, (-0.6, -4.2, 1.5), (0.4, -0.3, 2.0), 58),
+    (400, (2.4, -10.6, 1.9), (2.0, 0, 1.3), 52),   # las cuatro: se abre el plano, celular a la izquierda
+    (525, (2.7, -11.3, 1.95), (2.1, 0, 1.3), 52),
+]
+
+
+def toma(f):
+    """Plano secuencia del episodio (17,5 s): el celular hace todo; la cámara lo acompaña sin cortar."""
+    e = {}
+    e['giro'] = clave(f, [(0, 150), (24, 205), (45, 200), (66, 180), (90, 180), (104, 165), (150, 165), (172, 0), (210, 0), (226, -50),
+                          (270, -50), (296, -205), (330, -205), (362, -360), (525, -350)])
+    e['incl'] = clave(f, [(0, 34), (24, 22), (45, 20), (66, 0), (90, 0), (104, 12), (150, 12), (166, 0), (210, 0), (226, 7), (270, 7),
+                          (296, 14), (330, 14), (362, 2), (525, 2)])
+    if f < 45:
+        e['alto'] = mezcla(3.7, 0.5, rebote(rampa(f, 0, 22)))
+    else:
+        e['alto'] = clave(f, [(45, 0.5), (66, 0.24), (90, 0.24), (104, 0.5), (270, 0.45), (296, 0.55), (330, 0.55), (362, 0.3), (525, 0.3)])
+    e['abre'] = fuera(rampa(f, 212, 226), 5) * (1 - suave(rampa(f, 270, 283)))
+    e['tapa_fuera'] = fuera(rampa(f, 96, 112), 4) * (1 - suave(rampa(f, 144, 157)))
+    e['bateria'] = suave(rampa(f, 106, 122)) * (1 - suave(rampa(f, 140, 152)))
+    e['pantalla'] = suave(rampa(f, 168, 178)) * (1 - rampa(f, 206, 213)) + suave(rampa(f, 352, 364))
+    e['iconos'] = rampa(f, 174, 202) if f < 214 else rampa(f, 358, 388)
+    e['placa'] = mezcla(0.1, 1.0, suave(rampa(f, 222, 250))) * (1 - 0.9 * suave(rampa(f, 266, 281)))
+    e['malla'] = fuera(rampa(f, 298, 320)) * (1 - suave(rampa(f, 328, 340)))
+    e['anillo'] = rampa(f, 42, 50) * (1 - suave(rampa(f, 54, 88)))
+    e['losa'] = 0.1 + 0.9 * math.exp(-((f - 20) / 5.0) ** 2) + 0.6 * math.exp(-((f - 364) / 7.0) ** 2)
+    e['remolino'] = suave(rampa(f, 332, 410))
+    e['cam'] = spline(f, [(k[0], k[1]) for k in CAM_TOMA])
+    e['mira'] = spline(f, [(k[0], k[2]) for k in CAM_TOMA])
+    e['lente'] = clave(f, [(k[0], k[3]) for k in CAM_TOMA])
+    e['shift_x'] = mezcla(-0.12, 0.0, suave(rampa(f, 335, 400)))
+    e['foco_mira'] = suave(rampa(f, 286, 300)) * (1 - suave(rampa(f, 332, 346)))
+    return e
+
+
 def estado(plano, f, N):
     """Valores de la toma en el fotograma f (0…N-1)."""
     t = f / max(1, N - 1)
     e = dict(giro=E['giro'], incl=E['incl'], alto=E['alto'], abre=float(E['abre']), placa=float(E['placa']), bateria=0.0,
-             pantalla=0.0, iconos=0.0, malla=0.0, anillo=1.0, losa=0.1, dx=0.0, lente=62, shift_x=-0.12, pistas=1.0)
+             pantalla=0.0, iconos=0.0, malla=0.0, anillo=1.0, losa=0.1, dx=0.0, lente=62, shift_x=-0.12, pistas=1.0,
+             tapa_fuera=0.0, remolino=0.0, foco_mira=0.0)
+    if plano == 'toma':
+        e.update(toma(f))
+        return e
     if plano == 'gancho':  # el celular cae girando sobre el bloque; contrapicado que se acerca
         k = rebote(rampa(f, 0, 20))
         e.update(alto=mezcla(3.6, 0.5, k), giro=mezcla(-215, -28, fuera(rampa(f, 0, 24))) + 10 * t, incl=mezcla(42, 10, fuera(rampa(f, 0, 22))),
@@ -1181,9 +1285,9 @@ def hornea(plano, N):
     previa = None
     losa_em = M_LOSA.node_tree.nodes['Principled BSDF'].inputs['Emission Strength']
     flujo = M_CINTA.node_tree.nodes['flujo'].inputs['Location']
-    if plano == 'e':  # las pistas se dibujan en abanico desde el procesador
+    if plano in ('e', 'toma'):  # las pistas se dibujan en abanico desde el procesador
         for r, ob in PISTAS:
-            f0 = 5 + r * 0.9
+            f0 = (5 if plano == 'e' else 220) + r * 0.9
             ob.data.bevel_factor_end = 0.0
             ob.data.keyframe_insert('bevel_factor_end', frame=f0)
             ob.data.bevel_factor_end = 1.0
@@ -1196,16 +1300,19 @@ def hornea(plano, N):
         raiz.rotation_euler = (math.radians(-4), math.radians(e['incl']), math.radians(e['giro']))
         raiz.keyframe_insert('location', frame=f)
         raiz.keyframe_insert('rotation_euler', frame=f)
+        tf = e['tapa_fuera']  # la tapa trasera se separa sola (cuadro S): flota hacia un lado y gira un poco
         frente.location = (-0.06 * ab, -0.5 * ab, 0.02 * ab)
-        tapa.location = (0.05 * ab, 0.525 * ab, -0.02 * ab)
+        tapa.location = (0.05 * ab - 0.86 * tf, 0.525 * ab + 0.34 * tf, -0.02 * ab + 0.05 * tf)
+        tapa.rotation_euler = (0, math.radians(4 * tf), math.radians(-16 * tf))
         frente.keyframe_insert('location', frame=f)
         tapa.keyframe_insert('location', frame=f)
+        tapa.keyframe_insert('rotation_euler', frame=f)
         # cerrado: la placa y el interior se aplanan dentro del cuerpo; la pantalla solo existe cerrada
         plano_y = mezcla(0.2, 1.0, _c(ab * 6))
         pcb.scale = (1, plano_y, 1)
         pcb.keyframe_insert('scale', frame=f)
-        if interior:
-            interior.scale = (1, plano_y, 1)
+        if interior:  # cuelga de la placa: se compensa su aplastamiento para que la batería salga al quitar la tapa
+            interior.scale = (1, -max(plano_y, 0.2 + 0.8 * tf) / plano_y, 1)
             interior.keyframe_insert('scale', frame=f)
         for ob in PANT + [o for _, o in ICONOS] + GLIFOS:
             ob.hide_render = ab > 0.015
@@ -1236,6 +1343,14 @@ def hornea(plano, N):
                 ob.data.bevel_factor_end = _c((p - a0) / (a1 - a0))
                 ob.data.keyframe_insert('bevel_factor_end', frame=f)
         _clave(losa_em, e['losa'], f)
+        _clave(_fuerza(M_ONDA), 0.5 + 9.0 * max(0.0, e['losa'] - 0.1), f)
+        coloca_cintas(f, e['remolino'])
+        for _o in (AROS[0]['piv'], AROS[0]['inc'], AROS[0]['ob']):
+            _o.keyframe_insert('location', frame=f)
+            _o.keyframe_insert('rotation_euler', frame=f)
+            _o.keyframe_insert('scale', frame=f)
+        for _b in BANDAS:
+            _b.keyframe_insert('location', frame=f)
         flujo.default_value[0] = f * 0.016
         flujo.keyframe_insert('default_value', index=0, frame=f)
         # cámara
@@ -1256,7 +1371,8 @@ def hornea(plano, N):
         if A.formato == '16x9':
             cam_d.shift_x = e['shift_x']
             cam_d.keyframe_insert('shift_x', frame=f)
-        cam_d.dof.focus_distance = (Vector(raiz.location) - pos).length if plano != 'm' else (mira - pos).length
+        _fm = 1.0 if plano == 'm' else e['foco_mira']
+        cam_d.dof.focus_distance = mezcla((Vector(raiz.location) - pos).length, (mira - pos).length, _fm)
         cam_d.keyframe_insert('dof.focus_distance', frame=f)
 
 

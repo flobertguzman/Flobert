@@ -59,7 +59,40 @@ Si Remotion no puede descargar su Chrome, se le pasa uno local con
 El audio se une con ffmpeg, no con Remotion, así que no hay el retraso de ~42,7 ms del AAC que menciona el brief.
 Se comprobó comparando la pista del MP4 con la mezcla WAV: 0 ms de desfase.
 
-## Serie «¿Cuál de las cuatro?» · episodio «El celular» (CGI en Blender)
+## Serie «¿Cuál de las cuatro?» · episodio «El celular» (toma continua con Seedance 2.5)
+
+La imagen del episodio se genera en Higgsfield con **Seedance 2.5** (modo `omni_reference`) a partir de los siete
+cuadros del storyboard: cada tramo usa un cuadro como `start_image` y el siguiente como `end_image`, así el final
+de un tramo es el inicio del otro y el conjunto queda como un solo plano secuencia, sin cortes.
+
+| Tramo | De → a | Archivo |
+|---|---|---|
+| 1 | gancho → cuenta atrás | `entregables/serie-cual/seedance/tramos/tramo_1_2.mp4` |
+| 2 | cuenta atrás → S (batería) | `tramo_2_3.mp4` |
+| 3 | S → T (pantalla y apps) | `tramo_3_4.mp4` |
+| 4 | T → E (despiece y placa) | `tramo_4_5.mp4` |
+| 5 | E → M (cámara y malla) | `tramo_5_6.mp4` |
+| 6 | M → plano final | `tramo_6_7.mp4` |
+
+```bash
+# une los tramos en la toma continua (fundido de 0,17 s en cada empalme, 30 fps)
+python3 herramientas/une_tramos.py salida.mp4 entregables/serie-cual/seedance/tramos/tramo_*.mp4
+```
+
+Notas para repetir un tramo:
+- 4 s a 720p cuestan 28 créditos (5 s, 35). Cada trabajo tarda entre 5 y 8 minutos.
+- En el prompt hay que pedir siempre «generic unbranded smartphone … no logo, no emblem, no fruit symbol»:
+  si no, al girar el celular aparece el logo de una marca.
+- El cuadro 6 original traía una marca con forma de logo bajo la malla y el cuadro 7 incluye a Camila y Elías;
+  para animar se usan las versiones limpias `sb6_limpio.jpg` y `sb7_limpio.jpg` (ellos se montan al final).
+- El prompt no debe contradecir al cuadro final (pedir «macro» hizo que un tramo no terminara en su cuadro).
+
+Texto, botones S·T·E·M, cierre y audio van en Remotion.
+
+### Escena 3D en Blender (descartada para la imagen final)
+
+Se conserva como referencia de movimiento. No se usa en el video final: el acabado no alcanzaba al storyboard.
+
 
 Las tomas 3D del episodio se generan con un solo script, `blender/escena_celular.py`, que construye toda la
 escena (celular despiezable, cinta de vidrio, bloque, luces) y la anima. No hay archivos `.blend` que mantener.

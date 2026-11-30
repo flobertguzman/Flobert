@@ -585,22 +585,39 @@ def mat_cinta(nombre, fuerza=1.0, opacidad=1.0):
     L(cf.outputs[0], cmix2.inputs['Fac']); L(cmix.outputs['Color'], cmix2.inputs['Color1'])
     f3 = N('ShaderNodeMath'); f3.operation = 'MULTIPLY_ADD'; f3.inputs[1].default_value = 1.1 * fuerza
     L(canto.outputs['Result'], f3.inputs[0]); L(f2.outputs[0], f3.inputs[2])
-    L(cmix2.outputs['Color'], em.inputs['Color']); L(f3.outputs[0], em.inputs['Strength'])
+    b1 = N('ShaderNodeMath'); b1.operation = 'SUBTRACT'; b1.inputs[0].default_value = 1.0; L(sep.outputs['Y'], b1.inputs[1])
+    b2 = N('ShaderNodeMath'); b2.operation = 'MINIMUM'; L(sep.outputs['Y'], b2.inputs[0]); L(b1.outputs[0], b2.inputs[1])
+    borde = N('ShaderNodeMapRange'); borde.interpolation_type = 'SMOOTHSTEP'
+    borde.inputs['From Min'].default_value = 0.0; borde.inputs['From Max'].default_value = 0.075
+    borde.inputs['To Min'].default_value = 1.0; borde.inputs['To Max'].default_value = 0.0
+    L(b2.outputs[0], borde.inputs['Value'])
+    cmix3 = N('ShaderNodeMixRGB')
+    cmix3.inputs['Color2'].default_value = (0.55, 0.93, 1.0, 1)
+    bf = N('ShaderNodeMath'); bf.operation = 'MULTIPLY'; bf.inputs[1].default_value = 0.6
+    L(borde.outputs['Result'], bf.inputs[0]); L(bf.outputs[0], cmix3.inputs['Fac']); L(cmix2.outputs['Color'], cmix3.inputs['Color1'])
+    f5 = N('ShaderNodeMath'); f5.operation = 'MULTIPLY_ADD'; f5.inputs[1].default_value = 0.8 * fuerza
+    L(borde.outputs['Result'], f5.inputs[0]); L(f3.outputs[0], f5.inputs[2])
+    L(cmix3.outputs['Color'], em.inputs['Color']); L(f5.outputs[0], em.inputs['Strength'])
     # opacidad: cuerpo translúcido, bandas luminosas más densas
     o1 = N('ShaderNodeMath'); o1.operation = 'MULTIPLY_ADD'; o1.inputs[1].default_value = 0.5; o1.inputs[2].default_value = 0.2 * opacidad
     L(ri.outputs['Color'], o1.inputs[0])
     o3 = N('ShaderNodeMath'); o3.operation = 'MAXIMUM'
     L(o1.outputs[0], o3.inputs[0]); L(r3.outputs['Result'], o3.inputs[1])
+    ob_ = N('ShaderNodeMath'); ob_.operation = 'MULTIPLY'; ob_.inputs[1].default_value = 0.7; L(borde.outputs['Result'], ob_.inputs[0])
+    o3b = N('ShaderNodeMath'); o3b.operation = 'MAXIMUM'; L(o3.outputs[0], o3b.inputs[0]); L(ob_.outputs[0], o3b.inputs[1])
     o4 = N('ShaderNodeMath'); o4.operation = 'MINIMUM'; o4.inputs[1].default_value = 0.82
-    L(o3.outputs[0], o4.inputs[0])
+    L(o3b.outputs[0], o4.inputs[0])
     tr = N('ShaderNodeBsdfTransparent')
     mx = N('ShaderNodeMixShader')
     L(o4.outputs[0], mx.inputs['Fac']); L(tr.outputs[0], mx.inputs[1]); L(em.outputs[0], mx.inputs[2])
     # reflejo de vidrio por encima
-    gl = N('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = 0.1
+    gl = N('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = 0.3
+    gl.inputs['Color'].default_value = (0.42, 0.56, 0.95, 1)
     fr = N('ShaderNodeFresnel'); fr.inputs['IOR'].default_value = 1.33
     mx2 = N('ShaderNodeMixShader')
-    L(fr.outputs[0], mx2.inputs['Fac']); L(mx.outputs[0], mx2.inputs[1]); L(gl.outputs[0], mx2.inputs[2])
+    frs = N('ShaderNodeMath'); frs.operation = 'MINIMUM'; frs.inputs[1].default_value = 0.92
+    L(fr.outputs[0], frs.inputs[0])
+    L(frs.outputs[0], mx2.inputs['Fac']); L(mx.outputs[0], mx2.inputs[1]); L(gl.outputs[0], mx2.inputs[2])
     out = N('ShaderNodeOutputMaterial')
     L(mx2.outputs[0], out.inputs['Surface'])
     return m
@@ -609,7 +626,7 @@ def mat_cinta(nombre, fuerza=1.0, opacidad=1.0):
 CINTAS = []
 
 
-def cinta_malla(nombre, puntos, mat, cerrada=False, grosor=0.085, grosor_sup=0.03, K=48):
+def cinta_malla(nombre, puntos, mat, cerrada=False, grosor=0.12, grosor_sup=0.06, K=64):
     """puntos: lista de (centro, dirección_del_ancho, ancho). Construye una cinta con VOLUMEN: lámina de vidrio de
     sección redondeada que se afina hacia el borde superior (canto fino arriba, labio más lleno abajo), sin filos.
     UV: u a lo largo, v a lo ancho."""

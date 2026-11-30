@@ -1389,6 +1389,11 @@ if ANIM:
         bpy.ops.render.render(write_still=True)
     else:
         if A.video:
+            # el H.264 exige ancho y alto pares
+            _r = escena.render
+            _r.resolution_x = int(_r.resolution_x * A.escala / 100) // 2 * 2
+            _r.resolution_y = int(_r.resolution_y * A.escala / 100) // 2 * 2
+            _r.resolution_percentage = 100
             escena.render.image_settings.file_format = 'FFMPEG'
             escena.render.ffmpeg.format = 'MPEG4'
             escena.render.ffmpeg.codec = 'H264'

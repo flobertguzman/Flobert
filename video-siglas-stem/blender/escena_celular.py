@@ -269,11 +269,15 @@ if ANIM or ab < 0.5:
     _em.inputs['Strength'].default_value = brillo
     _nt.links.new(_rp.outputs['Color'], _em.inputs['Color'])
     _gl = _nt.nodes.new('ShaderNodeBsdfGlossy')
-    _gl.inputs['Roughness'].default_value = 0.06
+    _gl.inputs['Roughness'].default_value = 0.2
     _fr = _nt.nodes.new('ShaderNodeFresnel')
     _fr.inputs['IOR'].default_value = 1.5
     _mx = _nt.nodes.new('ShaderNodeMixShader')
-    _nt.links.new(_fr.outputs[0], _mx.inputs['Fac'])
+    _frm = _nt.nodes.new('ShaderNodeMath')  # tope al reflejo: sin rectángulos duros del foco sobre el cristal
+    _frm.operation = 'MINIMUM'
+    _frm.inputs[1].default_value = 0.2
+    _nt.links.new(_fr.outputs[0], _frm.inputs[0])
+    _nt.links.new(_frm.outputs[0], _mx.inputs['Fac'])
     _nt.links.new(_em.outputs[0], _mx.inputs[1])
     _nt.links.new(_gl.outputs[0], _mx.inputs[2])
     _o = _nt.nodes.new('ShaderNodeOutputMaterial')

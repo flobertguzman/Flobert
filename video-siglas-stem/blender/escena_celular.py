@@ -119,7 +119,8 @@ def placa_redonda(nombre, w, d, h, radio, mat, bisel=0.006, seg=20, padre=None, 
     if bisel > 0:
         b = ob.modifiers.new('bisel', 'BEVEL')
         b.width = bisel
-        b.segments = 5
+        b.segments = 8
+        b.profile = 0.6
         b.limit_method = 'ANGLE'
         b.angle_limit = math.radians(50)
     suaviza(ob)
@@ -225,7 +226,7 @@ cel = vacio('celular', padre=raiz)
 
 # 1 · frente: marco de aluminio con el cristal (al despiezar queda solo el aro, como en la referencia)
 frente = vacio('frente', padre=cel, pos=(-0.06 * ab, -SEP, 0.02 * ab))
-aro = placa_redonda('aro_frente', W, D * 0.62, H, RADIO, M_MARCO, bisel=0.012, padre=frente)
+aro = placa_redonda('aro_frente', W, D * 0.62, H, RADIO, M_MARCO, bisel=0.013, padre=frente)
 corte = placa_redonda('corte_frente', W - 0.07, D * 2, H - 0.07, RADIO - 0.03, M_MARCO, bisel=0, padre=frente)
 resta(aro, corte)
 placa_redonda('muesca', 0.2, D * 0.3, 0.05, 0.022, M_NEGRO, bisel=0.003, seg=8, padre=frente, pos=(0, -D * 0.12, H / 2 - 0.058))
@@ -386,7 +387,7 @@ for q in range(110):
 # 3 · tapa trasera. Al despiezar se ve por DENTRO (vista desde el frente): bandeja con la batería y los módulos
 #     de cámara por su cara interior. Las lentes quedan en la cara exterior, que no se ve desde aquí.
 tapa = vacio('tapa', padre=cel, pos=(0.05 * ab, SEP * 1.05, -0.02 * ab))
-cuerpo = placa_redonda('cuerpo', W, D * 0.62, H, RADIO, M_MARCO, bisel=0.012, padre=tapa)
+cuerpo = placa_redonda('cuerpo', W, D * 0.62, H, RADIO, M_MARCO, bisel=0.013, padre=tapa)
 # botones laterales
 placa_redonda('boton_d', 0.014, 0.03, 0.2, 0.004, M_MARCO, bisel=0.003, seg=4, padre=tapa, pos=(W / 2 + 0.004, 0, H * 0.14))
 placa_redonda('boton_i1', 0.014, 0.03, 0.11, 0.004, M_MARCO, bisel=0.003, seg=4, padre=tapa, pos=(-W / 2 - 0.004, 0, H * 0.2))
@@ -481,7 +482,7 @@ raiz.rotation_euler = (math.radians(-4), math.radians(E['incl']), math.radians(E
 
 # ───────────────────────── bloque de vidrio esmerilado ─────────────────────────
 M_LOSA = material('losa', srgb('#CFE3FF'), rug=0.22, trans=0.93, ior=1.25, emision=srgb('#6FA6F0'), fuerza=0.1)
-losa = placa_redonda('losa', 2.5, 1.7, LOSA_Z, 0.05, M_LOSA, bisel=0.012, seg=8, pos=(0.7, 0.2, LOSA_Z / 2), eje='Z')
+losa = placa_redonda('losa', 2.5, 1.7, LOSA_Z, 0.16, M_LOSA, bisel=0.05, seg=24, pos=(0.7, 0.2, LOSA_Z / 2), eje='Z')
 losa.rotation_euler = (0, 0, math.radians(-9))
 
 # anillo de cuenta atrás
@@ -571,7 +572,20 @@ def mat_cinta(nombre, fuerza=1.0, opacidad=1.0):
     f2 = N('ShaderNodeMath'); f2.operation = 'MULTIPLY_ADD'; f2.inputs[1].default_value = 1.6 * fuerza
     L(r3.outputs['Result'], f2.inputs[0]); L(f1.outputs[0], f2.inputs[2])
     em = N('ShaderNodeEmission')
-    L(cmix.outputs['Color'], em.inputs['Color']); L(f2.outputs[0], em.inputs['Strength'])
+    # relieve tipo bisel: el canto redondeado se aclara y brilla (luz de contorno)
+    lw = N('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.42
+    canto = N('ShaderNodeMapRange')
+    canto.inputs['From Min'].default_value = 0.25; canto.inputs['From Max'].default_value = 0.95
+    canto.inputs['To Min'].default_value = 0.0; canto.inputs['To Max'].default_value = 1.0
+    L(lw.outputs['Facing'], canto.inputs['Value'])
+    cmix2 = N('ShaderNodeMixRGB')
+    cmix2.inputs['Color2'].default_value = (0.45, 0.92, 1.0, 1)
+    cf = N('ShaderNodeMath'); cf.operation = 'MULTIPLY'; cf.inputs[1].default_value = 0.7
+    L(canto.outputs['Result'], cf.inputs[0])
+    L(cf.outputs[0], cmix2.inputs['Fac']); L(cmix.outputs['Color'], cmix2.inputs['Color1'])
+    f3 = N('ShaderNodeMath'); f3.operation = 'MULTIPLY_ADD'; f3.inputs[1].default_value = 1.5 * fuerza
+    L(canto.outputs['Result'], f3.inputs[0]); L(f2.outputs[0], f3.inputs[2])
+    L(cmix2.outputs['Color'], em.inputs['Color']); L(f3.outputs[0], em.inputs['Strength'])
     # opacidad: cuerpo translúcido, bandas luminosas más densas
     o1 = N('ShaderNodeMath'); o1.operation = 'MULTIPLY_ADD'; o1.inputs[1].default_value = 0.4; o1.inputs[2].default_value = 0.52 * opacidad
     L(ri.outputs['Color'], o1.inputs[0])
@@ -583,8 +597,8 @@ def mat_cinta(nombre, fuerza=1.0, opacidad=1.0):
     mx = N('ShaderNodeMixShader')
     L(o4.outputs[0], mx.inputs['Fac']); L(tr.outputs[0], mx.inputs[1]); L(em.outputs[0], mx.inputs[2])
     # reflejo de vidrio por encima
-    gl = N('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = 0.04
-    fr = N('ShaderNodeFresnel'); fr.inputs['IOR'].default_value = 1.45
+    gl = N('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = 0.16
+    fr = N('ShaderNodeFresnel'); fr.inputs['IOR'].default_value = 1.7
     mx2 = N('ShaderNodeMixShader')
     L(fr.outputs[0], mx2.inputs['Fac']); L(mx.outputs[0], mx2.inputs[1]); L(gl.outputs[0], mx2.inputs[2])
     out = N('ShaderNodeOutputMaterial')
@@ -592,7 +606,7 @@ def mat_cinta(nombre, fuerza=1.0, opacidad=1.0):
     return m
 
 
-def cinta_malla(nombre, puntos, mat, cerrada=False, grosor=0.11, K=20):
+def cinta_malla(nombre, puntos, mat, cerrada=False, grosor=0.19, K=48):
     """puntos: lista de (centro, dirección_del_ancho, ancho). Construye una cinta con VOLUMEN: sección redondeada
     (como un bisel suave), para que los cantos atrapen la luz. UV: u a lo largo, v a lo ancho."""
     bm = bmesh.new()
@@ -606,10 +620,13 @@ def cinta_malla(nombre, puntos, mat, cerrada=False, grosor=0.11, K=20):
         for k in range(K):
             a = math.tau * k / K
             ca, sa = math.cos(a), math.sin(a)
-            # superelipse: cara amplia casi plana y cantos redondos
-            ex = 0.55
-            px = (abs(ca) ** ex) * (1 if ca >= 0 else -1) * w / 2
-            py = (abs(sa) ** 0.9) * (1 if sa >= 0 else -1) * grosor / 2
+            # sección tipo «píldora»: caras suavemente abombadas y cantos de radio completo (sin filos)
+            r = grosor / 2
+            medio = max(w / 2 - r, 0.0)
+            px = (medio * (1 if ca >= 0 else -1) if abs(ca) > 1e-6 else 0.0) + r * ca
+            py = r * sa * (1.0 + 0.0 * ca)
+            # la cara ancha se abomba un poco hacia el centro
+            py *= 1.0 + 0.22 * (1 - min(1.0, abs(px) / (w / 2)) ** 2) if abs(sa) > 0.2 else 1.0
             v = bm.verts.new(c + d * px + nrm * py)
             anillo.append((v, px / w + 0.5))
         anillos.append(anillo)
@@ -648,7 +665,7 @@ for i in range(NA):
     c = AC + radial * AR + Vector((0, 0, AR * math.sin(INCL) * math.sin(a)))
     arriba = Vector((0, -math.sin(INCL), math.cos(INCL)))  # normal del plano del aro
     d = arriba * math.cos(math.radians(16)) + radial * math.sin(math.radians(16))  # borde abierto hacia fuera, como un cuenco
-    aro_pts.append((c, d, 0.6 + 0.05 * math.sin(a * 2 + 0.6)))
+    aro_pts.append((c, d, 0.72 + 0.05 * math.sin(a * 2 + 0.6)))
 cinta_malla('cinta_aro', aro_pts, M_CINTA, cerrada=True)
 # ramas que salen por la derecha
 for nombre, z0, y0, fase, ancho in [('rama_sup', 2.3, 3.2, 0.3, 0.4), ('rama_inf', 1.3, 2.4, 2.1, 0.46)]:

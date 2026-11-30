@@ -606,6 +606,9 @@ def mat_cinta(nombre, fuerza=1.0, opacidad=1.0):
     return m
 
 
+CINTAS = []
+
+
 def cinta_malla(nombre, puntos, mat, cerrada=False, grosor=0.085, grosor_sup=0.03, K=48):
     """puntos: lista de (centro, dirección_del_ancho, ancho). Construye una cinta con VOLUMEN: lámina de vidrio de
     sección redondeada que se afina hacia el borde superior (canto fino arriba, labio más lleno abajo), sin filos.
@@ -657,6 +660,7 @@ def cinta_malla(nombre, puntos, mat, cerrada=False, grosor=0.085, grosor_sup=0.0
         pl.use_smooth = True
     ob.data.materials.append(mat)
     ob.visible_shadow = False
+    CINTAS.append(ob)
     return ob
 
 
@@ -758,6 +762,19 @@ luz_area('relleno', (4.0, -3.4, 2.0), c, (3.5, 4.0), 320, color=(0.75, 0.86, 1.0
 for _l in (luz_area('contra_cian', (3.2, 3.2, 3.0), c, (1.0, 3.6), 700, color=(0.5, 0.85, 1.0)), luz_area('contra_izq', (-3.4, 2.8, 2.4), c, (0.8, 3.0), 420, color=(0.6, 0.75, 1.0))):
     _l.visible_glossy = False  # sin reflejos rectangulares quemados sobre la cinta de vidrio
 luz_area('cenital', (0.5, 0.4, 5.2), c, (3.0, 3.0), 380)
+# La cinta brilla por sí misma: se excluye de los focos para que no aparezcan reflejos blancos quemados sobre el
+# vidrio (sigue reflejando el estudio azul, que es uniforme).
+try:
+    sin_cinta = bpy.data.collections.new('sin_cinta')
+    for ob in CINTAS:
+        sin_cinta.objects.link(ob)
+    for co in sin_cinta.collection_objects:
+        co.light_linking.link_state = 'EXCLUDE'
+    for ob in col.objects:
+        if ob.type == 'LIGHT':
+            ob.light_linking.receiver_collection = sin_cinta
+except Exception as err:
+    print('sin enlace de luces:', err)
 
 # ───────────────────────── cámara ─────────────────────────
 cam_d = bpy.data.cameras.new('camara')

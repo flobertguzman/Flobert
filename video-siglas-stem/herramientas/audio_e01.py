@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Banda sonora del episodio 1 «El celular»: música generada + efectos sintetizados en los momentos del speed ramp.
 
-Entradas : out/musica/musica_a.mp3              música (ElevenLabs Music v2.5 vía Higgsfield, 132 BPM)
+Entradas : audio/musica/musica_a.mp3            música (ElevenLabs Music v2.5 vía Higgsfield, 132 BPM)
            src/serie/e01_tiempos.json            tiempos del episodio (los mismos que usan rampa.py y Remotion)
 Salida   : public/serie/e01_audio.wav            mezcla masterizada (−15 LUFS, pico real bajo −1 dBTP)
 
@@ -21,7 +21,7 @@ SR = A.SR
 T = json.loads((RAIZ / 'src' / 'serie' / 'e01_tiempos.json').read_text())
 EV = T['eventos']
 DUR = T['duracion']
-MUSICA = RAIZ / 'out' / 'musica' / 'musica_a.mp3'
+MUSICA = RAIZ / 'audio' / 'musica' / 'musica_a.mp3'
 SALIDA = RAIZ / 'public' / 'serie' / 'e01_audio.wav'
 
 

@@ -160,3 +160,38 @@ Camila y Elías se montan al final. Las pruebas de acabado están en `entregable
 - **Referencias de Instagram:** la red del entorno bloquea instagram.com, así que no se pudieron ver.
 - **Línea gráfica del cliente:** pendiente.
 - **Versión 1:1:** no se hizo (opcional en el brief).
+
+## «¿Qué son las carreras STEM?» 16:9 · trabajar en local
+
+Todo lo necesario está en el repositorio: los tramos de Seedance, la música (`audio/musica/`), la voz, los logos
+(`public/logos/`), el fondo con la rampa ya hecha (`public/serie/qs_rampa.mp4`) y la mezcla (`public/serie/qs_audio.wav`).
+Solo hace falta generar de nuevo `out/`, que no se sube (son archivos intermedios).
+
+**Requisitos:** Git, Node.js 20 o más nuevo, Python 3.10 o más nuevo con `numpy` y `Pillow`, y ffmpeg.
+
+```bash
+git clone https://github.com/flobertguzman/Flobert.git
+cd Flobert
+git checkout claude/lee-esto-h6zzux
+cd video-siglas-stem
+npm install
+python3 -m pip install numpy Pillow
+
+npm run dev                                             # Remotion Studio: composición «Que-son-STEM-16x9»
+npx remotion render Que-son-STEM-16x9 out/qs.mp4 --crf 18   # video final (≈ 2 min)
+```
+
+Para cambiar algo:
+
+| Qué | Dónde | Después |
+|---|---|---|
+| Textos | `src/serie/qs_contenido.ts` | se ve al momento en Studio |
+| Logos del cierre | `herramientas/logos_cierre.py CARPETA_DE_LOGOS` | escribe `public/logos/` |
+| Efectos y mezcla | `herramientas/audio_qs.py` | `python3 -I herramientas/audio_qs.py` |
+| Velocidad de la toma | `rampa` en `src/serie/qs_tiempos.json` | ver abajo |
+
+```bash
+# solo si cambian los tramos o la rampa
+python3 herramientas/une_tramos.py out/qs/toma.mp4 entregables/que-son-stem/seedance/tramos/tramo_{1_2,2_3,3_4,4_5,5_6,6_7,7_8}.mp4 --fps 24
+python3 -I herramientas/rampa.py out/qs/toma.mp4 public/serie/qs_rampa.mp4 src/serie/qs_tiempos.json
+```

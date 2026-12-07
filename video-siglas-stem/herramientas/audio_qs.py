@@ -2,7 +2,7 @@
 """Banda sonora de «¿Qué son las carreras STEM?» (16:9): locución aprobada de «Vivi» + música con ducking + efectos.
 
 Entradas : audio/voz_original/*.mp3        tomas aprobadas de la locución
-           out/musica/musica_qs.mp3        música (ElevenLabs Music v2.5 vía Higgsfield)
+           audio/musica/musica_qs.mp3      música (ElevenLabs Music v2.5 vía Higgsfield)
            src/serie/qs_tiempos.json       dónde entra cada frase y cada evento (lo mismo que usa Remotion)
 Salida   : public/serie/qs_audio.wav       mezcla masterizada a −15 LUFS
 
@@ -39,7 +39,7 @@ def main():
     hablado = voz[np.abs(voz) > 1e-4]
     voz *= 0.12 / (np.sqrt((hablado ** 2).mean()) + 1e-9)
 
-    raw = A.ffmpeg(['-i', str(RAIZ / 'out' / 'musica' / 'musica_qs.mp3'), '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'])
+    raw = A.ffmpeg(['-i', str(RAIZ / 'audio' / 'musica' / 'musica_qs.mp3'), '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'])
     mus = np.frombuffer(raw, dtype='<f4').reshape(-1, 2).copy()
     mus = np.concatenate([mus, np.zeros((max(0, n - len(mus)), 2))])[:n]
     mus *= A.ducking(voz, bajada_db=10.0)[:, None]

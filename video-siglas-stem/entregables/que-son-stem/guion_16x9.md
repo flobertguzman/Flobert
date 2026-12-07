@@ -25,8 +25,8 @@ Mismo mundo visual que el episodio 1 «El celular»: estudio azul marino, pedest
 
 ## Estado y siguiente paso
 
-- **Entregado v1:** `QS_carreras_16x9_v1.mp4`, 1920×1080, 30 fps, 51 s, −15 LUFS.
+- **Entregado v2:** `QS_carreras_16x9_v2.mp4`, 1920×1080, 30 fps, 51 s, −15 LUFS. Igual que la v1, pero los efectos son solo whooshes en las transiciones: se quitaron las campanas, brillos, el pop, el riser y el impacto.
 - **Toma:** 7 tramos de `seedance_2_5` (ids en `seedance/jobs.txt`, videos en `seedance/tramos/`). Se unen a 24 fps con `herramientas/une_tramos.py … --fps 24` y se rampan con `herramientas/rampa.py out/qs/toma.mp4 public/serie/qs_rampa.mp4 src/serie/qs_tiempos.json`. Cada transformación cae en su letra: ADN 8,75 s · chip 11,4 · puente 14,5 · sólidos 17,15 · globo 21,2 · robot 38,6.
-- **Audio:** `herramientas/audio_qs.py` (voz de Vivi del reel, música con la voz por encima y efectos) → `public/serie/qs_audio.wav`.
+- **Audio:** `herramientas/audio_qs.py` (voz de Vivi del reel, música con la voz por encima y whooshes) → `public/serie/qs_audio.wav`.
 - **Montaje:** composición `Que-son-STEM-16x9` (`src/serie/QSCarreras.tsx`). Todo el texto está en `src/serie/qs_contenido.ts`. Para revisar fotogramas sueltos: `node herramientas/muestras_qs.mjs 140 335 …`.
 - **Pendiente (igual que E01):** aprobación del MESCyT de los textos, decidir si se queda «Imágenes y música generadas con IA», versión 9:16.

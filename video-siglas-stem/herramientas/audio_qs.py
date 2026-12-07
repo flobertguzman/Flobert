@@ -51,17 +51,11 @@ def main():
     def poner(x, s, vol=1.0):
         A.sumar(fx, x * vol, m(s))
 
-    for k, (letra, f0) in enumerate(zip('STEM', (1046.5, 1318.5, 1568.0, 2093.0))):
+    for letra in "STEM":
         poner(A.whoosh(0.42, 0.8), EV[letra] - 0.42)
-        poner(A.campana(f0, 1.3, 0.6), EV[letra] + 0.05)
+    # solo whooshes en las transiciones (sin campanas, brillos ni pop: decisión del cliente)
     poner(A.whoosh(0.6, 0.6), EV['mundo'] - 0.5)
-    poner(A.brillo(0.6), EV['mundo'])
-    poner(A.riser(1.2, 0.5), EV['juntas'] - 1.2)
-    poner(A.impacto(0.45), EV['robot'])
-    poner(A.brillo(0.6), EV['robot'] + 0.1)
-    poner(A.pop(880, 0.6), EV['pregunta'])
-    poner(A.brillo(0.7), EV['cierre'])
-    poner(A.campana(784.0, 2.4, 0.45), EV['cierre'])
+    poner(A.whoosh(0.6, 0.6), EV['robot'] - 0.5)
 
     mezcla = mus * 0.8 + A.a_estereo(voz) + A.a_estereo(fx) * 0.45
     crudo = RAIZ / 'out' / 'musica' / 'qs_mezcla_cruda.wav'

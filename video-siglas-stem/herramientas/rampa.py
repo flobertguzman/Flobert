@@ -7,7 +7,8 @@ fotograma desde la fuente original a 24 fps. Cada fotograma de salida promedia l
 intervalo de obturación (180°): en los tramos rápidos eso da desenfoque de movimiento; en la cámara lenta, un
 fundido entre los dos fotogramas vecinos, así no salta aunque haya menos fotogramas de fuente que de salida.
 
-Uso: python3 -I herramientas/rampa.py FUENTE_24FPS.mp4 SALIDA.mp4
+Uso: python3 -I herramientas/rampa.py FUENTE_24FPS.mp4 SALIDA.mp4 [TIEMPOS.json]
+     (sin TIEMPOS usa src/serie/e01_tiempos.json)
 """
 import json
 import subprocess
@@ -18,8 +19,8 @@ from pathlib import Path
 import numpy as np
 
 RAIZ = Path(__file__).resolve().parent.parent
-T = json.loads((RAIZ / 'src' / 'serie' / 'e01_tiempos.json').read_text())
 fuente, salida = sys.argv[1], sys.argv[2]
+T = json.loads(Path(sys.argv[3] if len(sys.argv) > 3 else RAIZ / 'src' / 'serie' / 'e01_tiempos.json').read_text())
 FPS_OUT, FPS_SRC, W, H = T['fps'], 24, 1280, 720
 
 

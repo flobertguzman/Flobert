@@ -25,7 +25,8 @@ Mismo mundo visual que el episodio 1 «El celular»: estudio azul marino, pedest
 
 ## Estado y siguiente paso
 
-- **Aprobado:** guion y storyboard (`storyboard/c1.jpg` … `c8.jpg`, hoja en `storyboard_hoja.jpg`).
-- **Cuenta:** generar en la cuenta privada de Higgsfield (decisión del usuario). Los cuadros ya generados están en esa cuenta, pero conviene subirlos de nuevo desde `storyboard/` (`media_upload` → PUT → `media_confirm`).
-- **Siguiente:** toma continua con `seedance_2_5`, modo `omni_reference`, 720p 16:9. Son 7 tramos encadenados con `start_image`/`end_image` (C1→C2 … C7→C8). Después se unen con `herramientas/une_tramos.py`, se aplica el speed ramp con `herramientas/rampa.py` (tiempos nuevos) y se monta en Remotion igual que E01. Duraciones de fuente aproximadas: 8 · 4 · 4 · 4 · 5 · 10 · 8 s.
-- **Prompts:** objetos genéricos, sin logos ni texto ni números; deben describir el movimiento de cámara y terminar exactamente en la composición del cuadro final, sin contradecirla.
+- **Entregado v1:** `QS_carreras_16x9_v1.mp4`, 1920×1080, 30 fps, 51 s, −15 LUFS.
+- **Toma:** 7 tramos de `seedance_2_5` (ids en `seedance/jobs.txt`, videos en `seedance/tramos/`). Se unen a 24 fps con `herramientas/une_tramos.py … --fps 24` y se rampan con `herramientas/rampa.py out/qs/toma.mp4 public/serie/qs_rampa.mp4 src/serie/qs_tiempos.json`. Cada transformación cae en su letra: ADN 8,75 s · chip 11,4 · puente 14,5 · sólidos 17,15 · globo 21,2 · robot 38,6.
+- **Audio:** `herramientas/audio_qs.py` (voz de Vivi del reel, música con la voz por encima y efectos) → `public/serie/qs_audio.wav`.
+- **Montaje:** composición `Que-son-STEM-16x9` (`src/serie/QSCarreras.tsx`). Todo el texto está en `src/serie/qs_contenido.ts`. Para revisar fotogramas sueltos: `node herramientas/muestras_qs.mjs 140 335 …`.
+- **Pendiente (igual que E01):** aprobación del MESCyT de los textos, decidir si se queda «Imágenes y música generadas con IA», versión 9:16.

@@ -1,10 +1,11 @@
-// «¿Qué son las carreras STEM?» — video explicativo 16:9, 1920×1080, ≈ 51 s.
+import { Fragment } from 'react';
+// «¿Qué son las carreras STEM?» — video explicativo 16:9, 1920×1080, ≈ 52 s.
 // Fondo: toma continua de Seedance 2.5 con speed ramp (public/serie/qs_rampa.mp4, herramientas/rampa.py).
 // Encima: titulares sincronizados palabra por palabra con la locución aprobada, botones S·T·E·M y cierre MESCyT.
 import { AbsoluteFill, Audio, Img, OffthreadVideo, staticFile, useCurrentFrame } from 'remotion';
 import { Titular } from '../componentes/collage';
 import { FONT, SCRIPT } from '../fonts';
-import { C, SCRIPT_ROT, mezcla, rampa, salida, suave } from '../marca';
+import { C, SCRIPT_ROT, rampa, salida, suave } from '../marca';
 import { BOTON, BloqueSigla, HUECO, posBoton } from './BloqueSigla';
 import { AREAS, AVISO_IA, HASHTAGS, PREGUNTA, TITULAR } from './contenido';
 import { QS_ACCIONES, QS_CARRERAS, QS_EJEMPLOS, QS_EJEMPLO_AREA, QS_IGUAL, QS_LETRAS, QS_MUNDO, QS_ROBOT, QS_SUBTITULO, QS_SUMANDOS, QS_TITULO } from './qs_contenido';
@@ -235,21 +236,39 @@ const Pregunta: React.FC = () => {
   );
 };
 
-// ───────── Cierre MESCyT (el mismo de E01) ─────────
+// ───────── Cierre: logos de las instituciones participantes ─────────
+// aspecto = ancho/alto del PNG (public/logos, ver herramientas/logos_cierre.py). Todos ocupan más o menos la misma área.
+const LOGOS = [
+  { archivo: 'mescyt.png', aspecto: 1531 / 600 },
+  { archivo: 'educacion.png', aspecto: 770 / 600 },
+  { archivo: 'micm.png', aspecto: 760 / 600 },
+  { archivo: 'labpp.png', aspecto: 451 / 600 },
+  { archivo: 'minpre.png', aspecto: 640 / 600 },
+];
+const LOGO_K = 225;
 const Cierre: React.FC = () => {
   const f = useCurrentFrame();
   const ini = fr(EV.cierre);
   if (f < ini) return null;
   const barrido = rampa(f, ini, ini + 12, salida);
-  const logo = rampa(f, ini + 6, ini + 20, salida);
-  const linea = rampa(f, ini + 10, ini + 22, salida);
-  const tags = rampa(f, ini + 12, ini + 24, salida);
+  const linea = rampa(f, ini + 24, ini + 36, salida);
+  const tags = rampa(f, ini + 26, ini + 38, salida);
   const azul = rampa(f, QS_DUR - 12, QS_DUR - 1);
   return (
     <AbsoluteFill style={{ clipPath: `inset(0 ${(1 - barrido) * 100}% 0 0)` }}>
       <AbsoluteFill style={{ background: '#F2F4FA' }} />
       <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
-        <Img src={staticFile('logo_mescyt_h.png')} style={{ width: 900, opacity: logo, scale: String(mezcla(0.94, 1, logo)) }} />
+        <div style={{ display: 'flex', alignItems: 'center' }}>
+          {LOGOS.map((l, k) => {
+            const e = rampa(f, ini + 6 + k * 4, ini + 20 + k * 4, salida);
+            return (
+              <Fragment key={l.archivo}>
+                {k > 0 ? <div style={{ width: 2, height: 150, margin: '0 34px', background: 'rgba(36,58,117,0.16)', opacity: e }} /> : null}
+                <Img src={staticFile(`logos/${l.archivo}`)} style={{ height: LOGO_K / Math.sqrt(l.aspecto), opacity: e, translate: `0px ${(1 - e) * 18}px` }} />
+              </Fragment>
+            );
+          })}
+        </div>
         <div style={{ width: 120 * linea, height: 8, background: C.rojo, margin: '46px 0 34px' }} />
         <div style={{ fontWeight: 700, fontSize: 52, color: C.azul, opacity: tags, translate: `0px ${(1 - tags) * 20}px`, display: 'flex', gap: 28 }}>
           {HASHTAGS.map((h, k) => (

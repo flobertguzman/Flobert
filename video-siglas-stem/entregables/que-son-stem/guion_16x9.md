@@ -20,3 +20,12 @@ Mismo mundo visual que el episodio 1 «El celular»: estudio azul marino, pedest
 **Audio:** voz «Vivi» a −17 LUFS. Música generada con ramping, que baja mientras se habla. Efectos sintetizados (whoosh en cada barrido, campana por letra con las mismas notas de E01). Master a −15 LUFS.
 
 **Costo estimado:** storyboard ≈ 16 créditos · toma continua Seedance 2.5 a 720p ≈ 43 s de fuente ≈ 300 créditos · música ≈ 15 créditos.
+
+---
+
+## Estado y siguiente paso
+
+- **Aprobado:** guion y storyboard (`storyboard/c1.jpg` … `c8.jpg`, hoja en `storyboard_hoja.jpg`).
+- **Cuenta:** generar en la cuenta de Higgsfield de **INFOTEP**, no en la privada. Hay que volver a subir los 8 cuadros a esa cuenta (`media_upload` → PUT → `media_confirm`).
+- **Siguiente:** toma continua con `seedance_2_5`, modo `omni_reference`, 720p 16:9. Son 7 tramos encadenados con `start_image`/`end_image` (C1→C2 … C7→C8). Después se unen con `herramientas/une_tramos.py`, se aplica el speed ramp con `herramientas/rampa.py` (tiempos nuevos) y se monta en Remotion igual que E01. Duraciones de fuente aproximadas: 8 · 4 · 4 · 4 · 5 · 10 · 8 s.
+- **Prompts:** objetos genéricos, sin logos ni texto ni números; deben describir el movimiento de cámara y terminar exactamente en la composición del cuadro final, sin contradecirla.

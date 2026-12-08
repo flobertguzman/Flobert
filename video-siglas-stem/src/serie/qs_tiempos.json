@@ -69,11 +69,11 @@
   ],
   [
    7.9,
-   5.55
+   5.6
   ],
   [
    8.75,
-   6.65
+   6.6
   ],
   [
    11.05,
@@ -108,28 +108,28 @@
    23.5
   ],
   [
-   37.3,
-   31.0
+   36.6,
+   28.3
   ],
   [
-   38.6,
-   33.3
+   37.6,
+   28.75
   ],
   [
-   40.6,
-   35.3
+   38.7,
+   30.3
   ],
   [
-   41.1,
-   36.4
+   41.0,
+   32.6
   ],
   [
-   43.4,
-   39.2
+   47.0,
+   39.4
   ],
   [
    51.0,
-   42.27
+   42.3
   ]
  ],
  "palabras": [
@@ -140,57 +140,57 @@
   ],
   [
    "son",
-   0.824,
+   0.752,
    "00a_que_son"
   ],
   [
    "las",
-   1.049,
+   0.992,
    "00a_que_son"
   ],
   [
    "carreras",
-   1.273,
+   1.152,
    "00a_que_son"
   ],
   [
    "STEM?",
-   1.946,
+   1.712,
    "00a_que_son"
   ],
   [
    "Son",
-   2.9,
+   2.96,
    "00b_cuatro_areas"
   ],
   [
    "cuatro",
-   3.073,
+   3.28,
    "00b_cuatro_areas"
   ],
   [
    "áreas",
-   3.419,
+   3.76,
    "00b_cuatro_areas"
   ],
   [
    "para",
-   3.765,
+   4.16,
    "00b_cuatro_areas"
   ],
   [
    "entender",
-   4.112,
+   4.36,
    "00b_cuatro_areas"
   ],
   [
    "el",
-   4.631,
+   4.8,
    "00b_cuatro_areas"
   ],
   [
    "mundo",
-   4.804,
+   4.96,
    "00b_cuatro_areas"
   ],
   [
@@ -200,47 +200,47 @@
   ],
   [
    "letras",
-   6.203,
+   6.236,
    "01_gancho"
   ],
   [
    "que",
-   6.557,
+   6.716,
    "01_gancho"
   ],
   [
    "reúnen",
-   6.733,
+   6.876,
    "01_gancho"
   ],
   [
    "muchas",
-   7.087,
+   7.596,
    "01_gancho"
   ],
   [
    "carreras",
-   7.44,
+   7.996,
    "01_gancho"
   ],
   [
    "S,",
-   8.9,
+   9.015,
    "02_S"
   ],
   [
    "de",
-   9.526,
+   9.579,
    "02_S"
   ],
   [
    "Science:",
-   9.742,
+   9.739,
    "02_S"
   ],
   [
    "ciencia",
-   10.368,
+   10.699,
    "02_S"
   ],
   [
@@ -250,37 +250,37 @@
   ],
   [
    "de",
-   11.99,
+   12.036,
    "03_T"
   ],
   [
    "Technology:",
-   12.158,
+   12.196,
    "03_T"
   ],
   [
    "tecnología",
-   12.986,
+   13.156,
    "03_T"
   ],
   [
    "E,",
-   14.65,
+   14.706,
    "04_E"
   ],
   [
    "de",
-   15.074,
+   15.186,
    "04_E"
   ],
   [
    "Engineering:",
-   15.221,
+   15.426,
    "04_E"
   ],
   [
    "ingeniería",
-   15.938,
+   16.466,
    "04_E"
   ],
   [
@@ -290,147 +290,147 @@
   ],
   [
    "de",
-   17.827,
+   17.933,
    "05_M"
   ],
   [
    "Mathematics:",
-   18.009,
+   18.133,
    "05_M"
   ],
   [
    "matemáticas",
-   18.901,
+   19.213,
    "05_M"
   ],
   [
    "Estudian",
-   20.6,
+   20.639,
    "05b_estudian"
   ],
   [
    "cómo",
-   21.07,
+   21.279,
    "05b_estudian"
   ],
   [
    "funciona",
-   21.384,
+   21.599,
    "05b_estudian"
   ],
   [
    "el",
-   21.855,
+   22.079,
    "05b_estudian"
   ],
   [
    "mundo",
-   22.011,
+   22.239,
    "05b_estudian"
   ],
   [
    "y",
-   22.325,
+   22.719,
    "05b_estudian"
   ],
   [
    "nos",
-   22.639,
+   22.879,
    "05b_estudian"
   ],
   [
    "ayudan",
-   22.796,
+   23.039,
    "05b_estudian"
   ],
   [
    "a",
-   23.109,
+   23.306,
    "05b_estudian"
   ],
   [
    "investigar,",
-   23.423,
+   23.359,
    "05b_estudian"
   ],
   [
    "crear",
-   24.191,
+   24.399,
    "05b_estudian"
   ],
   [
    "herramientas",
-   24.348,
+   24.679,
    "05b_estudian"
   ],
   [
    "y",
-   24.975,
+   25.639,
    "05b_estudian"
   ],
   [
    "resolver",
-   25.289,
+   25.759,
    "05b_estudian"
   ],
   [
    "problemas",
-   25.76,
+   26.319,
    "05b_estudian"
   ],
   [
    "Algunos",
-   27.1,
+   27.151,
    "05c_ejemplos"
   ],
   [
    "ejemplos",
-   27.603,
+   27.551,
    "05c_ejemplos"
   ],
   [
    "de",
-   28.105,
+   27.991,
    "05c_ejemplos"
   ],
   [
    "carreras",
-   28.273,
+   28.111,
    "05c_ejemplos"
   ],
   [
    "STEM:",
-   28.776,
+   28.591,
    "05c_ejemplos"
   ],
   [
    "biología,",
-   29.094,
+   29.311,
    "05c_ejemplos"
   ],
   [
    "informática,",
-   29.915,
+   30.191,
    "05c_ejemplos"
   ],
   [
    "ingeniería",
-   30.904,
+   31.231,
    "05c_ejemplos"
   ],
   [
    "civil",
-   31.742,
+   31.791,
    "05c_ejemplos"
   ],
   [
    "y",
-   32.077,
+   32.351,
    "05c_ejemplos"
   ],
   [
    "estadística",
-   32.412,
+   32.431,
    "05c_ejemplos"
   ],
   [
@@ -440,7 +440,7 @@
   ],
   [
    "área",
-   34.436,
+   34.492,
    "06_juntas"
   ],
   [
@@ -450,12 +450,12 @@
   ],
   [
    "sus",
-   35.108,
+   35.092,
    "06_juntas"
   ],
   [
    "propias",
-   35.276,
+   35.292,
    "06_juntas"
   ],
   [
@@ -465,22 +465,22 @@
   ],
   [
    "pero",
-   36.268,
+   36.412,
    "06_juntas"
   ],
   [
    "muchas",
-   36.604,
+   36.852,
    "06_juntas"
   ],
   [
    "trabajan",
-   36.94,
+   37.172,
    "06_juntas"
   ],
   [
    "juntas",
-   37.444,
+   37.612,
    "06_juntas"
   ],
   [
@@ -490,57 +490,57 @@
   ],
   [
    "crear",
-   39.002,
+   38.917,
    "07_robot"
   ],
   [
    "un",
-   39.152,
+   39.197,
    "07_robot"
   ],
   [
    "robot,",
-   39.303,
+   39.317,
    "07_robot"
   ],
   [
    "por",
-   39.74,
+   39.877,
    "07_robot"
   ],
   [
    "ejemplo,",
-   39.891,
+   40.037,
    "07_robot"
   ],
   [
    "se",
-   40.479,
+   40.757,
    "07_robot"
   ],
   [
    "combinan",
-   40.63,
+   40.917,
    "07_robot"
   ],
   [
    "programación,",
-   41.082,
+   41.557,
    "07_robot"
   ],
   [
    "ingeniería",
-   41.821,
+   42.437,
    "07_robot"
   ],
   [
    "y",
-   42.575,
+   43.317,
    "07_robot"
   ],
   [
    "matemáticas",
-   42.876,
+   43.397,
    "07_robot"
   ],
   [
@@ -550,29 +550,30 @@
   ],
   [
    "área",
-   44.663,
+   44.721,
    "08_pregunta"
   ],
   [
    "te",
-   44.989,
+   45.041,
    "08_pregunta"
   ],
   [
    "da",
-   45.152,
+   45.201,
    "08_pregunta"
   ],
   [
    "más",
-   45.315,
+   45.441,
    "08_pregunta"
   ],
   [
    "curiosidad?",
-   45.478,
+   45.681,
    "08_pregunta"
   ]
  ],
- "nota_rampa": "Pares [salida, fuente] sobre out/qs/toma.mp4 (tramos unidos a 24 fps, fundido 0,17 s). Cada giro rápido aterriza en su letra: ADN 8,75 · chip 11,4 · puente 14,5 · sólidos 17,15 · globo 21,2 · robot 38,6."
+ "nota_rampa": "Pares [salida, fuente] sobre out/qs/toma.mp4 (tramos unidos a 24 fps, fundido 0,17 s; corte seco entre el tramo 6 y el 7). v4: ADN 8,75 · chip 11,4 · puente 14,5 · sólidos 17,15 · globo 21,2 · destello de los cuatro objetos en «juntas» 37,6 · el robot de fieltro aterriza 38,7 · salta en la pregunta 44,7.",
+ "nota_voz": "Locución: Valentina (Magnific · ElevenLabs v4, acento dominicano, etiquetas de emoción). Tiempos de palabra de Magnific (audio_timing_get), relativos al arranque de cada frase."
 }

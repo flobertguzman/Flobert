@@ -7,3 +7,7 @@
 6 C6→C7 10s cc6fb685-d607-47e0-ac81-79fcc41a34ec
 7 C7→C8 8s 09999971-5c0a-49f9-ab0b-cb6d13117f46
 # media ids cuadros: c1 130bac6b-6f1e-4e83-a3e5-05f8c8901594 c2 749d8b17-79b3-4780-8fb7-d16bf9bf3487 c3 1cec34db-6f68-4a76-abb8-fa3cb0a77a83 c4 a842371b-e31b-47bf-8468-108de2e726b0 c5 99ca3047-3b55-4635-aab3-081b76a54a51 c6 8730d74e-60bf-42cd-89f7-58ca2a5cd8c9 c7 9939590e-4bcd-4799-a516-9cdf14306b02 c8 4963488e-31d7-4967-b4ee-f36487345883
+# v4 (cubos con la paleta del logo, robot de fieltro con física real) · tramos_v4/
+1 C1'→C2 8s 1783f21f-c44d-4618-a78b-7b7a2a1b77f0  (inicio: cuadro cubos 9379eeb7-dee9-4556-960c-13554feb205e)
+6 C6→C7' 10s 4eaa70ea-ff2f-4a32-90c3-f7985144049b  (fin: robot de fieltro saludando 619e9ad6-7dd0-4407-8b9d-e76af9e24118)
+7 C7'→C8' 8s a9bc0663-c3d5-4036-9d5e-8623718c0fe2  (fin: robot de fieltro festejando, sin chip eb731efd-a902-4c0f-b4b4-7352db763fbc)

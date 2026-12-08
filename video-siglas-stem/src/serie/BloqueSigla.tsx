@@ -25,7 +25,8 @@ export const BloqueSigla: React.FC<{
   latidos?: number[]; // fotogramas en que todos laten (cuenta atrás)
   destello?: number; // fotograma en que los cuatro destellan juntos
   sale?: number;
-}> = ({ left, top, entra, encendidos, activo, latidos = [], destello, sale }) => {
+  colores?: { fondo: string; letra: string }[]; // encendidos en color plano (paleta del logo) en vez de su «mundo»
+}> = ({ left, top, entra, encendidos, activo, latidos = [], destello, sale, colores }) => {
   const f = useCurrentFrame();
   const fuera = sale === undefined ? 0 : rampa(f, sale, sale + 10);
   return (
@@ -39,6 +40,7 @@ export const BloqueSigla: React.FC<{
         const flash = destello !== undefined && f >= destello + i * 2 ? Math.exp(-(f - destello - i * 2) / 6) : 0;
         const protagonista = i === activo ? 1 : 0;
         const Mundo = MUNDOS[i];
+        const letra = e > 0.5 ? (colores ? colores[i].letra : LETRA_ENCENDIDA[i]) : C.azul;
         const caja: CSSProperties = {
           position: 'absolute',
           left: x,
@@ -48,7 +50,7 @@ export const BloqueSigla: React.FC<{
           borderRadius: 26,
           overflow: 'hidden',
           border: `${mezcla(3, 5, e)}px solid rgba(255,255,255,${mezcla(0.75, 1, e)})`,
-          background: `rgba(255,255,255,${0.4 * (1 - e)})`,
+          background: colores ? `color-mix(in srgb, ${colores[i].fondo} ${e * 100}%, rgba(255,255,255,0.4))` : `rgba(255,255,255,${0.4 * (1 - e)})`,
           backdropFilter: 'blur(6px)',
           boxShadow: `0 18px 40px rgba(4,10,34,0.35)${protagonista ? ', 0 0 46px rgba(127,227,255,0.55)' : ''}${flash > 0.01 ? `, 0 0 ${60 * flash}px rgba(255,255,255,${0.8 * flash})` : ''}`,
           scale: String(aparece * (1 + 0.04 * latido + 0.08 * golpe + 0.06 * flash)),
@@ -57,11 +59,11 @@ export const BloqueSigla: React.FC<{
         };
         return (
           <div key={a.letra} style={caja}>
-            <div style={{ position: 'absolute', inset: 0, opacity: e * 0.75 }}>
+            <div style={{ position: 'absolute', inset: 0, opacity: e * (colores ? 0.22 : 0.75), mixBlendMode: colores ? 'soft-light' : undefined }}>
               <Mundo ancho={BOTON} alto={BOTON} desfase={i * 20} />
             </div>
             {/* franja limpia bajo el nombre del área: el trío letra–inglés–español se lee sin nada encima */}
-            <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 76, opacity: e, background: CLARO[i] ? 'rgba(242,244,250,0.92)' : 'rgba(14,29,77,0.86)' }} />
+            <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 76, opacity: colores ? 0 : e, background: CLARO[i] ? 'rgba(242,244,250,0.92)' : 'rgba(14,29,77,0.86)' }} />
             <div
               style={{
                 position: 'absolute',
@@ -72,13 +74,13 @@ export const BloqueSigla: React.FC<{
                 fontWeight: 900,
                 fontSize: 104,
                 lineHeight: 1,
-                color: e > 0.5 ? LETRA_ENCENDIDA[i] : C.azul,
-                textShadow: e > 0.5 ? (CLARO[i] ? '0 0 18px rgba(255,255,255,0.95)' : '0 0 18px rgba(4,10,34,0.9)') : undefined,
+                color: letra,
+                textShadow: e > 0.5 && !colores ? (CLARO[i] ? '0 0 18px rgba(255,255,255,0.95)' : '0 0 18px rgba(4,10,34,0.9)') : undefined,
               }}
             >
               {a.letra}
             </div>
-            <div style={{ position: 'absolute', left: 0, right: 0, bottom: 16, textAlign: 'center', lineHeight: 1.12, color: e > 0.5 ? LETRA_ENCENDIDA[i] : C.azul }}>
+            <div style={{ position: 'absolute', left: 0, right: 0, bottom: 16, textAlign: 'center', lineHeight: 1.12, color: letra }}>
               <div style={{ fontWeight: 600, fontSize: 21, opacity: 0.85 }}>{a.ingles}</div>
               <div style={{ fontWeight: 800, fontSize: 26 }}>{a.espanol}</div>
             </div>

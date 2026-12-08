@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Banda sonora de «¿Qué son las carreras STEM?» (16:9): locución aprobada de «Vivi» + música con ducking + efectos.
+"""Banda sonora de «¿Qué son las carreras STEM?» (16:9): locución de Valentina (Magnific · ElevenLabs v4) + música con ducking + efectos.
 
-Entradas : audio/voz_original/*.mp3        tomas aprobadas de la locución
-           audio/musica/musica_qs.mp3      música (ElevenLabs Music v2.5 vía Higgsfield)
+Entradas : audio/voz_valentina/*.mp3       locución (Magnific · ElevenLabs v4, acento dominicano)
+           audio/musica/musica_qs_v4.mp3   música (Magnific · ElevenLabs Music v2, tropical/afro-house)
            src/serie/qs_tiempos.json       dónde entra cada frase y cada evento (lo mismo que usa Remotion)
 Salida   : public/serie/qs_audio.wav       mezcla masterizada a −15 LUFS
 
@@ -33,13 +33,13 @@ def main():
     voz = np.zeros(n)
     for nombre, t0 in T['voz']:
         # igual que el reel: se recorta el silencio y la frase arranca en t0 (los tiempos de palabra cuentan desde ahí)
-        x = A.recortar(A.decodificar(RAIZ / 'audio' / 'voz_original' / f'{nombre}.mp3'))
+        x = A.recortar(A.decodificar(RAIZ / 'audio' / 'voz_valentina' / f'{nombre}.mp3'))
         A.sumar(voz, x, m(t0 - A.MARGEN))
     # la voz queda a ~−17 LUFS respecto a la mezcla: se iguala por RMS de las partes habladas
     hablado = voz[np.abs(voz) > 1e-4]
     voz *= 0.12 / (np.sqrt((hablado ** 2).mean()) + 1e-9)
 
-    raw = A.ffmpeg(['-i', str(RAIZ / 'audio' / 'musica' / 'musica_qs.mp3'), '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'])
+    raw = A.ffmpeg(['-i', str(RAIZ / 'audio' / 'musica' / 'musica_qs_v4.mp3'), '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'])
     mus = np.frombuffer(raw, dtype='<f4').reshape(-1, 2).copy()
     mus = np.concatenate([mus, np.zeros((max(0, n - len(mus)), 2))])[:n]
     mus *= A.ducking(voz, bajada_db=10.0)[:, None]

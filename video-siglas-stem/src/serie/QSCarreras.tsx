@@ -1,14 +1,15 @@
 import { Fragment } from 'react';
 // «¿Qué son las carreras STEM?» — video explicativo 16:9, 1920×1080, ≈ 52 s.
 // Fondo: toma continua de Seedance 2.5 con speed ramp (public/serie/qs_rampa.mp4, herramientas/rampa.py).
-// Encima: titulares sincronizados palabra por palabra con la locución aprobada, botones S·T·E·M y cierre MESCyT.
-import { AbsoluteFill, Audio, Img, OffthreadVideo, staticFile, useCurrentFrame } from 'remotion';
+// Encima: titulares sincronizados palabra por palabra con la locución aprobada, botones S·T·E·M y cierre con el logo «Aceleradores STEM» y las instituciones.
+import { AbsoluteFill, Audio, Img, OffthreadVideo, spring, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { Titular } from '../componentes/collage';
 import { FONT, SCRIPT } from '../fonts';
 import { C, SCRIPT_ROT, rampa, salida, suave } from '../marca';
 import { BOTON, BloqueSigla, HUECO, posBoton } from './BloqueSigla';
 import { AREAS, AVISO_IA, HASHTAGS, PREGUNTA, TITULAR } from './contenido';
 import { QS_ACCIONES, QS_CARRERAS, QS_EJEMPLOS, QS_EJEMPLO_AREA, QS_IGUAL, QS_LETRAS, QS_MUNDO, QS_ROBOT, QS_SUBTITULO, QS_SUMANDOS, QS_TITULO } from './qs_contenido';
+import { LOGO_STEM, LOGO_STEM_VIEWBOX } from './logo_stem';
 import T from './qs_tiempos.json';
 
 export const QS_FPS = T.fps;
@@ -30,6 +31,17 @@ const BLOQUE = { left: MX, top: H - 110 - (BOTON * 2 + HUECO) };
 // cada letra se enciende con su «S,», «T,», «E,», «M,» y su ficha se va justo antes de la siguiente
 const LLEGADAS = ['S,', 'T,', 'E,', 'M,'].map((l) => palabra(l));
 const SALIDAS = [...LLEGADAS.slice(1), fr(EV.mundo)].map((x) => x - 6);
+
+// botones S·T·E·M con los colores del logo, en el mismo orden que los cubos de la apertura
+const COLORES_STEM = [
+  { fondo: '#2888D2', letra: '#FFFFFF' },
+  { fondo: '#7DB9E8', letra: '#1C3567' },
+  { fondo: '#FADCBC', letra: '#1C3567' },
+  { fondo: '#D91328', letra: '#FFFFFF' },
+];
+
+// fotograma del corte seco entre los tramos 6 y 7 (fuente 34,36 s según la rampa de qs_tiempos.json)
+const CORTE_ROBOT = 1277;
 
 const vida = (f: number, a: number, b: number, dentro = 8, fuera = 7) => rampa(f, a, a + dentro, salida) * (1 - rampa(f, b - fuera, b, suave));
 
@@ -222,21 +234,23 @@ const Pregunta: React.FC = () => {
   const k = palabra('curiosidad?') - 3;
   const c = rampa(f, k, k + 12, salida);
   return (
-    <div style={{ position: 'absolute', left: MX, top: 200, opacity: v }}>
+    <div style={{ position: 'absolute', left: MX, top: 170, opacity: v }}>
+      {/* en dos líneas: el robot en primer plano ocupa el centro del cuadro */}
       <Titular entra={ini} dur={12}>
-        <span style={{ fontWeight: 900, fontSize: 84, letterSpacing: -2, color: C.blanco }}>{PREGUNTA.antes}</span>
+        <span style={{ fontWeight: 900, fontSize: 84, letterSpacing: -2, color: C.blanco }}>{PREGUNTA.antes.split(' ').slice(0, -1).join(' ')}</span>
       </Titular>
-      <div style={{ marginTop: 4, display: 'flex', alignItems: 'baseline', gap: 6 }}>
-        <span style={{ fontFamily: SCRIPT, fontWeight: 700, fontSize: 190, lineHeight: 1, color: C.acento, rotate: `${SCRIPT_ROT}deg`, display: 'inline-block', opacity: c, scale: String(0.85 + 0.15 * c), transformOrigin: '0% 70%' }}>
+      <div style={{ marginTop: -18, display: 'flex', alignItems: 'baseline', gap: 18 }}>
+        <span style={{ fontWeight: 900, fontSize: 84, letterSpacing: -2, color: C.blanco }}>{PREGUNTA.antes.split(' ').slice(-1)[0]}</span>
+        <span style={{ fontFamily: SCRIPT, fontWeight: 700, fontSize: 136, lineHeight: 1, color: C.acento, rotate: `${SCRIPT_ROT}deg`, display: 'inline-block', opacity: c, scale: String(0.85 + 0.15 * c), transformOrigin: '0% 70%' }}>
           {PREGUNTA.clave}
         </span>
-        <span style={{ fontWeight: 900, fontSize: 108, color: C.blanco, opacity: c }}>{PREGUNTA.despues}</span>
+        <span style={{ fontWeight: 900, fontSize: 96, color: C.blanco, opacity: c, marginLeft: -12 }}>{PREGUNTA.despues}</span>
       </div>
     </div>
   );
 };
 
-// ───────── Cierre: logos de las instituciones participantes ─────────
+// ───────── Cierre: primero se arma el logo «Aceleradores STEM», luego entran debajo los logos de las instituciones ─────────
 // aspecto = ancho/alto del PNG (public/logos, ver herramientas/logos_cierre.py). Todos ocupan más o menos la misma área.
 const LOGOS = [
   { archivo: 'mescyt.png', aspecto: 1531 / 600 },
@@ -245,40 +259,78 @@ const LOGOS = [
   { archivo: 'labpp.png', aspecto: 451 / 600 },
   { archivo: 'minpre.png', aspecto: 640 / 600 },
 ];
-const LOGO_K = 225;
+const LOGO_K = 168;
+// los cuatro rombos llegan desde fuera (como los cubos de la apertura), girando, y encajan en el sello
+const ROMBOS = [
+  { p: LOGO_STEM.rombo_azul, cx: 551.94, cy: 496.7, dx: 160, dy: -40 },
+  { p: LOGO_STEM.rombo_rojo, cx: 518, cy: 462.7, dx: 40, dy: -170 },
+  { p: LOGO_STEM.rombo_crema, cx: 484.06, cy: 496.7, dx: -170, dy: -30 },
+  { p: LOGO_STEM.rombo_marino, cx: 518, cy: 530.6, dx: -30, dy: 150 },
+];
+const LogoStem: React.FC<{ ini: number; alto: number }> = ({ ini, alto }) => {
+  const f = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const [vx, vy, vw, vh] = LOGO_STEM_VIEWBOX.split(' ').map(Number);
+  const texto = rampa(f, ini + 22, ini + 36, salida);
+  const barra = rampa(f, ini + 30, ini + 40, salida);
+  const stem = spring({ frame: f - (ini + 34), fps, config: { damping: 12, stiffness: 140 } });
+  return (
+    <svg viewBox={LOGO_STEM_VIEWBOX} style={{ height: alto, width: (alto * vw) / vh, overflow: 'visible' }}>
+      {ROMBOS.map((r, k) => {
+        const t = spring({ frame: f - (ini + 4 + k * 4), fps, config: { damping: 13, stiffness: 120, mass: 0.9 } });
+        return (
+          <path
+            key={k}
+            d={r.p.d}
+            fill={r.p.fill}
+            opacity={Math.min(1, t * 1.6)}
+            style={{ transformBox: 'view-box', transformOrigin: `${r.cx - vx}px ${r.cy - vy}px`, transform: `translate(${(1 - t) * r.dx}px, ${(1 - t) * r.dy}px) rotate(${(1 - t) * 180}deg) scale(${0.4 + 0.6 * t})` }}
+          />
+        );
+      })}
+      <g style={{ clipPath: `inset(0 ${(1 - texto) * 100}% 0 0)` }}>
+        <path d={LOGO_STEM.aceleradores.d} fill={LOGO_STEM.aceleradores.fill} />
+      </g>
+      <path d={LOGO_STEM.barra.d} fill={LOGO_STEM.barra.fill} style={{ transformBox: 'fill-box', transformOrigin: '50% 50%', transform: `scaleX(${barra})` }} />
+      <path d={LOGO_STEM.stem.d} fill={LOGO_STEM.stem.fill} opacity={Math.min(1, stem * 1.5)} style={{ transformBox: 'fill-box', transformOrigin: '50% 100%', transform: `translateY(${(1 - stem) * 30}px) scale(${0.85 + 0.15 * stem})` }} />
+    </svg>
+  );
+};
+
 const Cierre: React.FC = () => {
   const f = useCurrentFrame();
   const ini = fr(EV.cierre);
   if (f < ini) return null;
   const barrido = rampa(f, ini, ini + 12, salida);
-  const linea = rampa(f, ini + 24, ini + 36, salida);
-  const tags = rampa(f, ini + 26, ini + 38, salida);
+  const fila = ini + 46; // los logos institucionales entran cuando el sello ya está armado
+  const tags = rampa(f, fila + 22, fila + 34, salida);
   const azul = rampa(f, QS_DUR - 12, QS_DUR - 1);
   return (
     <AbsoluteFill style={{ clipPath: `inset(0 ${(1 - barrido) * 100}% 0 0)` }}>
       <AbsoluteFill style={{ background: '#F2F4FA' }} />
-      <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', flexDirection: 'column' }}>
-        <div style={{ display: 'flex', alignItems: 'center' }}>
+      <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'flex-start', flexDirection: 'column', paddingTop: 92 }}>
+        <LogoStem ini={ini} alto={400} />
+        <div style={{ width: 1500 * rampa(f, fila - 4, fila + 10, salida), height: 2, background: 'rgba(28,53,103,0.14)', margin: '58px 0 46px' }} />
+        <div style={{ display: 'flex', alignItems: 'center', height: 200 }}>
           {LOGOS.map((l, k) => {
-            const e = rampa(f, ini + 6 + k * 4, ini + 20 + k * 4, salida);
+            const e = rampa(f, fila + k * 3, fila + 14 + k * 3, salida);
             return (
               <Fragment key={l.archivo}>
-                {k > 0 ? <div style={{ width: 2, height: 150, margin: '0 34px', background: 'rgba(36,58,117,0.16)', opacity: e }} /> : null}
+                {k > 0 ? <div style={{ width: 2, height: 120, margin: '0 30px', background: 'rgba(28,53,103,0.16)', opacity: e }} /> : null}
                 <Img src={staticFile(`logos/${l.archivo}`)} style={{ height: LOGO_K / Math.sqrt(l.aspecto), opacity: e, translate: `0px ${(1 - e) * 18}px` }} />
               </Fragment>
             );
           })}
         </div>
-        <div style={{ width: 120 * linea, height: 8, background: C.rojo, margin: '46px 0 34px' }} />
-        <div style={{ fontWeight: 700, fontSize: 52, color: C.azul, opacity: tags, translate: `0px ${(1 - tags) * 20}px`, display: 'flex', gap: 28 }}>
+        <div style={{ marginTop: 34, fontWeight: 700, fontSize: 40, opacity: tags, translate: `0px ${(1 - tags) * 16}px`, display: 'flex', gap: 26 }}>
           {HASHTAGS.map((h, k) => (
-            <span key={h} style={{ color: k === 1 ? C.rojo : C.azul }}>
+            <span key={h} style={{ color: k === 1 ? '#D91328' : '#1C3567' }}>
               {h}
             </span>
           ))}
         </div>
       </AbsoluteFill>
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 44, textAlign: 'center', fontWeight: 600, fontSize: 22, color: 'rgba(36,58,117,0.6)', opacity: tags }}>{AVISO_IA}</div>
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 30, textAlign: 'center', fontWeight: 600, fontSize: 20, color: 'rgba(28,53,103,0.6)', opacity: tags }}>{AVISO_IA}</div>
       <AbsoluteFill style={{ background: C.fondoB, opacity: azul }} />
     </AbsoluteFill>
   );
@@ -295,7 +347,8 @@ export const QSCarreras: React.FC = () => {
   });
   return (
     <AbsoluteFill style={{ fontFamily: FONT, background: C.fondoB }}>
-      <OffthreadVideo src={staticFile('serie/qs_rampa.mp4')} muted style={{ width: W, height: H, objectFit: 'cover' }} />
+      {/* tras el corte seco al primer plano del robot, la toma se acerca hacia la derecha para dejar libre la columna del texto */}
+      <OffthreadVideo src={staticFile('serie/qs_rampa.mp4')} muted style={{ width: W, height: H, objectFit: 'cover', scale: f >= CORTE_ROBOT ? '1.2' : '1', transformOrigin: '0% 50%' }} />
       {/* velo a la izquierda: el texto se lee sobre cualquier momento de la toma */}
       <AbsoluteFill style={{ background: 'linear-gradient(90deg, rgba(4,10,34,0.66) 0%, rgba(4,10,34,0.44) 30%, rgba(4,10,34,0) 54%)' }} />
       <Apertura />
@@ -317,6 +370,7 @@ export const QSCarreras: React.FC = () => {
         latidos={[palabra('letras')]}
         destello={palabra('mundo', EV.mundo)}
         sale={palabra('Cada') - 4}
+        colores={COLORES_STEM}
       />
       <Cierre />
       <Audio src={staticFile('serie/qs_audio.wav')} />

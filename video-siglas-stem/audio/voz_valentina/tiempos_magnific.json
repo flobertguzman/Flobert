@@ -1,0 +1,14 @@
+{
+ "00a_que_son": [["¿",0.092],["Qué",0.132],["son",0.252],["las",0.492],["carreras",0.652],["STEM?",1.212]],
+ "00b_cuatro_areas": [["Son",0.16],["cuatro",0.48],["áreas",0.96],["para",1.36],["entender",1.56],["el",2.0],["mundo.",2.16]],
+ "01_gancho": [["Cuatro",0.086],["letras",0.486],["que",0.966],["reúnen",1.126],["muchas",1.846],["carreras.",2.246]],
+ "02_S": [["Ese,",0.165],["de",0.729],["Science:",0.889],["ciencia.",1.849]],
+ "03_T": [["Te,",0.086],["de",0.646],["Technology:",0.806],["tecnología.",1.766]],
+ "04_E": [["E,",0.086],["de",0.566],["Engineering:",0.806],["ingeniería.",1.846]],
+ "05_M": [["Eme,",0.093],["de",0.733],["Mathematics:",0.933],["matemáticas.",2.013]],
+ "05b_estudian": [["Estudian",0.089],["cómo",0.729],["funciona",1.049],["el",1.529],["mundo",1.689],["y",2.169],["nos",2.329],["ayudan",2.489],["a",2.756],["investigar,",2.809],["crear",3.849],["herramientas",4.129],["y",5.089],["resolver",5.209],["problemas.",5.769]],
+ "05c_ejemplos": [["Algunos",0.091],["ejemplos",0.491],["de",0.931],["carreras",1.051],["STEM:",1.531],["biología,",2.251],["informática,",3.131],["ingeniería",4.171],["civil",4.731],["y",5.291],["estadística.",5.371]],
+ "06_juntas": [["Cada",0.092],["área",0.492],["tiene",0.772],["sus",1.092],["propias",1.292],["carreras,",1.612],["pero",2.412],["muchas",2.852],["trabajan",3.172],["JUNTAS.",3.612]],
+ "07_robot": [["Para",0.087],["crear",0.327],["un",0.607],["robot,",0.727],["por",1.287],["ejemplo,",1.447],["se",2.167],["combinan",2.327],["programación,",2.967],["ingeniería",3.847],["y",4.727],["matemáticas.",4.807]],
+ "08_pregunta": [["¿",0.091],["Qué",0.171],["área",0.331],["te",0.651],["da",0.811],["más",1.051],["curiosidad?",1.291]]
+}

@@ -68,12 +68,16 @@
    0
   ],
   [
-   7.9,
-   5.6
+   3.5,
+   2.1
+  ],
+  [
+   7.6,
+   4.75
   ],
   [
    8.75,
-   6.6
+   6.5
   ],
   [
    11.05,
@@ -574,6 +578,6 @@
    "08_pregunta"
   ]
  ],
- "nota_rampa": "Pares [salida, fuente] sobre out/qs/toma.mp4 (tramos unidos a 24 fps, fundido 0,17 s; corte seco entre el tramo 6 y el 7). v4: ADN 8,75 · chip 11,4 · puente 14,5 · sólidos 17,15 · globo 21,2 · destello de los cuatro objetos en «juntas» 37,6 · el robot de fieltro aterriza 38,7 · salta en la pregunta 44,7.",
+ "nota_rampa": "Pares [salida, fuente] sobre out/qs/toma.mp4 (tramos unidos a 24 fps, fundido 0,17 s). v5: los cubos entran volando a cámara lenta (0–3,5 s), brillan en «Cuatro letras» y estallan en partículas que forman el ADN (8,75) · chip 11,4 · puente 14,5 · sólidos 17,15 · globo 21,2 · destello en «juntas» 37,6 · el robot aterriza 38,7 · salta en la pregunta ≈44,2 · guiña ≈46,8.",
  "nota_voz": "Locución: Valentina (Magnific · ElevenLabs v4, acento dominicano, etiquetas de emoción). Tiempos de palabra de Magnific (audio_timing_get), relativos al arranque de cada frase."
 }

@@ -11,3 +11,6 @@
 1 C1'→C2 8s 1783f21f-c44d-4618-a78b-7b7a2a1b77f0  (inicio: cuadro cubos 9379eeb7-dee9-4556-960c-13554feb205e)
 6 C6→C7' 10s 4eaa70ea-ff2f-4a32-90c3-f7985144049b  (fin: robot de fieltro saludando 619e9ad6-7dd0-4407-8b9d-e76af9e24118)
 7 C7'→C8' 8s a9bc0663-c3d5-4036-9d5e-8623718c0fe2  (fin: robot de fieltro festejando, sin chip eb731efd-a902-4c0f-b4b4-7352db763fbc)
+# v5 · tramos_v5/  (t6 = el de v4)
+1 entrada A (elegida) 8s 4afda870-54de-4570-b959-ff4ba84456bb · entrada B 934999f4-8a11-4c37-88f9-761fd755e146
+7 robot abierto A 8s e6bfaf23-a974-4a02-9c9c-c7eeb272c475 · robot abierto B (elegido) 1808dd77-8e5b-425f-8f9a-657bdc48e78e

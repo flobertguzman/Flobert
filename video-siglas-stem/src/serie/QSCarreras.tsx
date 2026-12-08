@@ -40,9 +40,6 @@ const COLORES_STEM = [
   { fondo: '#D91328', letra: '#FFFFFF' },
 ];
 
-// fotograma del corte seco entre los tramos 6 y 7 (fuente 34,36 s según la rampa de qs_tiempos.json)
-const CORTE_ROBOT = 1277;
-
 const vida = (f: number, a: number, b: number, dentro = 8, fuera = 7) => rampa(f, a, a + dentro, salida) * (1 - rampa(f, b - fuera, b, suave));
 
 /** Titular de varias líneas; la palabra clave va en el acento. Cada línea entra con su primera palabra. */
@@ -235,7 +232,7 @@ const Pregunta: React.FC = () => {
   const c = rampa(f, k, k + 12, salida);
   return (
     <div style={{ position: 'absolute', left: MX, top: 170, opacity: v }}>
-      {/* en dos líneas: el robot en primer plano ocupa el centro del cuadro */}
+      {/* en dos líneas: el robot ocupa el centro del cuadro */}
       <Titular entra={ini} dur={12}>
         <span style={{ fontWeight: 900, fontSize: 84, letterSpacing: -2, color: C.blanco }}>{PREGUNTA.antes.split(' ').slice(0, -1).join(' ')}</span>
       </Titular>
@@ -347,8 +344,7 @@ export const QSCarreras: React.FC = () => {
   });
   return (
     <AbsoluteFill style={{ fontFamily: FONT, background: C.fondoB }}>
-      {/* tras el corte seco al primer plano del robot, la toma se acerca hacia la derecha para dejar libre la columna del texto */}
-      <OffthreadVideo src={staticFile('serie/qs_rampa.mp4')} muted style={{ width: W, height: H, objectFit: 'cover', scale: f >= CORTE_ROBOT ? '1.2' : '1', transformOrigin: '0% 50%' }} />
+      <OffthreadVideo src={staticFile('serie/qs_rampa.mp4')} muted style={{ width: W, height: H, objectFit: 'cover' }} />
       {/* velo a la izquierda: el texto se lee sobre cualquier momento de la toma */}
       <AbsoluteFill style={{ background: 'linear-gradient(90deg, rgba(4,10,34,0.66) 0%, rgba(4,10,34,0.44) 30%, rgba(4,10,34,0) 54%)' }} />
       <Apertura />
